@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WarcraftArchive.Api.Domain.Entities.Auth;
 using WarcraftArchive.Api.Domain.Entities.Warcraft;
+using WarcraftArchive.Api.Domain.Entities.Integrations;
 
 namespace WarcraftArchive.Api.Infrastructure.Persistence;
 
@@ -19,6 +20,10 @@ public class AppDbContext : DbContext
     public DbSet<Character> Characters { get; set; }
     public DbSet<Content> Contents { get; set; }
     public DbSet<Tracking> Trackings { get; set; }
+    public DbSet<HouseholdConnection> HouseholdConnections { get; set; }
+    public DbSet<HouseholdAuthorizationCode> HouseholdAuthorizationCodes { get; set; }
+    public DbSet<HouseholdAccessToken> HouseholdAccessTokens { get; set; }
+    public DbSet<HouseholdRefreshToken> HouseholdRefreshTokens { get; set; }
 
     public override int SaveChanges() { UpdateTimestamps(); return base.SaveChanges(); }
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) { UpdateTimestamps(); return base.SaveChangesAsync(cancellationToken); }

@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Threading.RateLimiting;
 using WarcraftArchive.Api.Infrastructure.Persistence;
 using WarcraftArchive.Api.Application.Interfaces;
 using WarcraftArchive.Api.Application.Services;
@@ -40,6 +41,11 @@ public static class ServiceCollectionExtensions
         ApplyEnvOverride(config, "JwtSettings:Audience", "JWT_AUDIENCE");
         ApplyEnvOverrideInt(config, "JwtSettings:AccessTokenMinutes", "JWT_ACCESS_TOKEN_MINUTES");
         ApplyEnvOverrideInt(config, "JwtSettings:RefreshTokenDays", "JWT_REFRESH_TOKEN_DAYS");
+        ApplyEnvOverride(config, "HouseholdIntegration:ClientId", "HOUSEHOLD_CLIENT_ID");
+        ApplyEnvOverrideInt(config, "HouseholdIntegration:AccessTokenMinutes", "HOUSEHOLD_ACCESS_TOKEN_MINUTES");
+        ApplyEnvOverrideInt(config, "HouseholdIntegration:RefreshTokenDays", "HOUSEHOLD_REFRESH_TOKEN_DAYS");
+        ApplyEnvOverrideInt(config, "HouseholdIntegration:AuthorizationCodeMinutes", "HOUSEHOLD_AUTHORIZATION_CODE_MINUTES");
+        ApplyEnvOverrideList(config, "HouseholdIntegration:RedirectUris", "HOUSEHOLD_REDIRECT_URIS");
         ApplyEnvOverride(config, "SeedSettings:AdminEmail", "SEED_ADMIN_EMAIL");
         ApplyEnvOverride(config, "SeedSettings:AdminUsername", "SEED_ADMIN_USERNAME");
         ApplyEnvOverride(config, "SeedSettings:AdminPassword", "SEED_ADMIN_PASSWORD");
@@ -68,6 +74,7 @@ public static class ServiceCollectionExtensions
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
         services.Configure<SeedSettings>(configuration.GetSection(SeedSettings.SectionName));
+        services.Configure<HouseholdIntegrationSettings>(configuration.GetSection(HouseholdIntegrationSettings.SectionName));
         return services;
     }
 
@@ -126,6 +133,13 @@ public static class ServiceCollectionExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    OnMessageReceived = ctx =>
+                    {
+                        var authorization = ctx.Request.Headers.Authorization.ToString();
+                        if (authorization.StartsWith("Bearer wai_", StringComparison.OrdinalIgnoreCase))
+                            ctx.NoResult();
+                        return Task.CompletedTask;
+                    },
                     OnAuthenticationFailed = ctx =>
                     {
                         var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
@@ -222,6 +236,29 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDataService, DataService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IResetService, ResetService>();
+        services.AddScoped<IHouseholdIntegrationService, HouseholdIntegrationService>();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("household-authorize", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+            options.AddPolicy("household-token", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 30,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+        });
         services.AddHttpContextAccessor();
         return services;
     }
@@ -244,5 +281,15 @@ public static class ServiceCollectionExtensions
     {
         var value = Environment.GetEnvironmentVariable(envVar);
         if (!string.IsNullOrWhiteSpace(value)) config[key] = value;
+    }
+
+    private static void ApplyEnvOverrideList(IConfigurationRoot config, string key, string envVar)
+    {
+        var value = Environment.GetEnvironmentVariable(envVar);
+        if (string.IsNullOrWhiteSpace(value)) return;
+
+        var entries = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (var index = 0; index < entries.Length; index++)
+            config[$"{key}:{index}"] = entries[index];
     }
 }

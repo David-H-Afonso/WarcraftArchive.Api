@@ -1,4 +1,5 @@
 @baseUrl = http://localhost:5020
+@householdServiceToken = DEV_ONLY_TOKEN_NOT_A_REAL_SECRET
 
 ### Health
 GET {{baseUrl}}/health
@@ -92,3 +93,9 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 ### Weekly Dashboard
 GET {{baseUrl}}/dashboard/weekly
 Authorization: Bearer YOUR_ACCESS_TOKEN
+
+### Household quick status (server-to-server only)
+# Keep both values outside frontend/browser configuration. This file contains no raw token.
+GET {{baseUrl}}/dashboard/quick-status
+X-Service-Token: {{householdServiceToken}}
+X-Integration-User: david

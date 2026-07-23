@@ -45,3 +45,14 @@ public record WeeklyDashboardDto(
     int LastWeek,
     int Finished,
     List<TrackingDto> Items);
+
+/// <summary>Small, non-PII status contract for server-to-server reads.</summary>
+public record QuickStatusDashboardDto(
+    int Total,
+    int NotStarted,
+    int Pending,
+    int InProgress,
+    int LastDay,
+    int LastWeek,
+    int Finished,
+    DateTime GeneratedAtUtc);

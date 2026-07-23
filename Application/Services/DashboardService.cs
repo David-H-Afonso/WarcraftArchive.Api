@@ -38,4 +38,37 @@ public class DashboardService : IDashboardService
             Finished: items.Count(t => t.Status == TrackingStatus.Finished),
             Items: items.Select(TrackingService.ToDto).ToList());
     }
+
+    /// <summary>
+    /// Counts only records where both related entities belong to the requested owner.
+    /// </summary>
+    public async Task<QuickStatusDashboardDto> GetQuickStatusAsync(Guid ownerUserId)
+    {
+        var counts = await _context.Trackings
+            .AsNoTracking()
+            .Where(t => t.Character.OwnerUserId == ownerUserId
+                     && t.Content.OwnerUserId == ownerUserId)
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                NotStarted = group.Count(t => t.Status == TrackingStatus.NotStarted),
+                Pending = group.Count(t => t.Status == TrackingStatus.Pending),
+                InProgress = group.Count(t => t.Status == TrackingStatus.InProgress),
+                LastDay = group.Count(t => t.Status == TrackingStatus.LastDay),
+                LastWeek = group.Count(t => t.Status == TrackingStatus.LastWeek),
+                Finished = group.Count(t => t.Status == TrackingStatus.Finished),
+            })
+            .SingleOrDefaultAsync();
+
+        return new QuickStatusDashboardDto(
+            counts?.Total ?? 0,
+            counts?.NotStarted ?? 0,
+            counts?.Pending ?? 0,
+            counts?.InProgress ?? 0,
+            counts?.LastDay ?? 0,
+            counts?.LastWeek ?? 0,
+            counts?.Finished ?? 0,
+            DateTime.UtcNow);
+    }
 }

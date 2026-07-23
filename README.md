@@ -12,6 +12,7 @@ RESTful API for WarcraftArchive — a personal World of Warcraft progress tracke
 - **Data Export/Import** — CSV export & import for characters and trackings
 - **Admin Panel** — User management for self-hosted multi-user instances
 - **JWT Authentication** — Access + refresh token flow with BCrypt password hashing
+- **Household Connections** — User-consented PKCE S256 connection flow with isolated rotating tokens
 - **Seed Support** — Optional admin user and demo data seeding on first run
 
 ## Tech Stack
@@ -119,6 +120,32 @@ See the root `docker-compose.casaos.yml` for CasaOS deployment.
 | Method | Route               | Description                               |
 | ------ | ------------------- | ----------------------------------------- |
 | GET    | `/dashboard/weekly` | Weekly tracking summary grouped by status |
+| GET    | `/dashboard/quick-status` | Lightweight owner-scoped counts for Household |
+
+Normal JWT callers receive their own status. Household callers use a separate opaque integration
+access token and must have the `dashboard.read` scope; the connection's persisted user identity is
+the only owner used by the query.
+
+### Household connection protocol v1
+
+| Method | Route | Authentication | Description |
+| --- | --- | --- | --- |
+| POST | `/api/integrations/household/v1/authorize` | Normal WarcraftArchive JWT | Approve or deny consent and return an allowlisted redirect |
+| POST | `/api/integrations/household/v1/token` | PKCE code or rotating refresh token | Issue integration-only access/refresh tokens |
+| POST | `/api/integrations/household/v1/revoke` | Token in body | Idempotently revoke only the identified connection |
+| GET | `/api/integrations/household/v1/me` | Integration access token | Return active connection identity and scopes |
+
+The browser entry point is
+`/#/integrations/household/authorize?client_id=household&redirect_uri=...&state=...&code_challenge=...&code_challenge_method=S256&scope=profile.read%20dashboard.read`.
+It preserves the complete request through normal login, asks for consent, and receives only a
+one-time authorization-code redirect. Access and refresh tokens are returned only by the backend
+token exchange. Supported scopes are `profile.read` and `dashboard.read`.
+
+Authorization codes expire after five minutes, are stored only as SHA-256 hashes, require PKCE
+S256, and are single-use. Access tokens expire after 15 minutes. Refresh tokens expire after 30
+days, rotate on every use, and reuse revokes only that connection's token family. All integration
+credentials are persisted only as hashes. Redirect URIs use exact ordinal matching: no wildcard
+scheme, host, port, path, or prefix matching.
 
 ### Data (Admin)
 
@@ -172,6 +199,11 @@ WarcraftArchive.Api/
 | `JWT_AUDIENCE`             | JWT audience claim                | `WarcraftArchive.Client`   |
 | `JWT_ACCESS_TOKEN_MINUTES` | Access token lifetime (minutes)   | `15`                       |
 | `JWT_REFRESH_TOKEN_DAYS`   | Refresh token lifetime (days)     | `30`                       |
+| `HOUSEHOLD_CLIENT_ID` | Registered integration client id | `household` |
+| `HOUSEHOLD_REDIRECT_URIS` | Comma-separated exact callback allowlist | _(empty; integration disabled)_ |
+| `HOUSEHOLD_ACCESS_TOKEN_MINUTES` | Integration access-token lifetime | `15` |
+| `HOUSEHOLD_REFRESH_TOKEN_DAYS` | Integration refresh-token lifetime | `30` |
+| `HOUSEHOLD_AUTHORIZATION_CODE_MINUTES` | One-time authorization-code lifetime | `5` |
 | `CORS_ALLOWED_ORIGINS`     | Comma-separated allowed origins   | _(empty)_                  |
 | `SEED_ADMIN_ENABLED`       | Create admin user on first run    | `false`                    |
 | `SEED_ADMIN_EMAIL`         | Admin user email                  | `admin@local`              |

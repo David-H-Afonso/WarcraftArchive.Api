@@ -49,11 +49,13 @@ app.UseSwaggerUI(c =>
     c.RoutePrefix = "swagger";
 });
 app.UseMiddleware<ErrorHandlingMiddleware>();
+app.UseRouting();
 if (app.Environment.IsDevelopment())
     app.UseCors("AllowAll");
 else
     app.UseCors("AllowSpecificOrigins");
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapGet("/health", async (AppDbContext db, ILogger<Program> logger) =>
@@ -86,5 +88,8 @@ app.MapWarbandEndpoints();
 app.MapUserMotiveEndpoints();
 app.MapDataEndpoints();
 app.MapResetEndpoints();
+app.MapHouseholdIntegrationEndpoints();
 
 app.Run();
+
+public partial class Program;

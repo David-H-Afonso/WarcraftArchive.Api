@@ -16,5 +16,36 @@ public static class DashboardEndpoints
             return Results.Ok(await service.GetWeeklyAsync(userId.Value));
         }).WithName("GetWeeklyDashboard")
          .WithSummary("Aggregated summary of Weekly trackings grouped by status — ideal for home screen");
-    }
+        app.MapGet("/dashboard/quick-status", async (
+            IDashboardService service,
+            IHouseholdIntegrationService householdIntegration,
+            HttpContext ctx,
+            CancellationToken cancellationToken) =>
+        {
+            var rawBearerToken = HouseholdIntegrationEndpoints.GetBearerToken(ctx);
+            if (rawBearerToken?.StartsWith("wai_", StringComparison.Ordinal) == true)
+            {
+                var integrationAuthentication = await householdIntegration.AuthenticateAccessTokenAsync(
+                    rawBearerToken,
+                    null,
+                    cancellationToken);
+                if (integrationAuthentication is null)
+                    return Results.Unauthorized();
+                if (!integrationAuthentication.Scopes.Contains(HouseholdScopes.DashboardRead))
+                    return Results.Forbid();
+
+                return Results.Ok(await service.GetQuickStatusAsync(integrationAuthentication.UserId));
+            }
+
+            var userId = ctx.GetUserId();
+            if (userId is null)
+                return Results.Unauthorized();
+
+            return Results.Ok(await service.GetQuickStatusAsync(userId.Value));
+        })
+        .AllowAnonymous()
+        .WithTags("Dashboard")
+        .WithName("GetQuickStatusDashboard")
+        .WithSummary("Lightweight owner-scoped status summary for the Household integration");
+     }
 }

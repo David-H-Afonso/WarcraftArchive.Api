@@ -1,3 +1,5 @@
+using WarcraftArchive.Api.Domain.Entities.Integrations;
+
 namespace WarcraftArchive.Api.Domain.Entities.Auth;
 
 public class User
@@ -15,4 +17,5 @@ public class User
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<Warband> Warbands { get; set; } = [];
     public ICollection<UserMotive> UserMotives { get; set; } = [];
+    public ICollection<HouseholdConnection> HouseholdConnections { get; set; } = [];
 }
