@@ -17,16 +17,19 @@ public class DashboardService : IDashboardService
     /// Aggregates all Weekly trackings grouped by status, plus the full list.
     /// Used as the home screen overview for farming progress.
     /// </summary>
-    public async Task<WeeklyDashboardDto> GetWeeklyAsync(Guid ownerUserId)
+    public async Task<WeeklyDashboardDto> GetWeeklyAsync(Guid ownerUserId, CancellationToken cancellationToken = default)
     {
         var items = await _context.Trackings
+            .AsNoTracking()
             .Include(t => t.Character)
-            .Include(t => t.Content).ThenInclude(c => c.Motives)
-            .Where(t => t.Frequency == Frequency.Weekly && t.Character.OwnerUserId == ownerUserId)
+            .Include(t => t.Content)
+            .Where(t => t.Frequency == Frequency.Weekly
+                && t.Character.OwnerUserId == ownerUserId
+                && t.Content.OwnerUserId == ownerUserId)
             .OrderBy(t => t.Status)
             .ThenBy(t => t.Content.Expansion)
             .ThenBy(t => t.Content.Name)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new WeeklyDashboardDto(
             Total: items.Count,
@@ -42,7 +45,7 @@ public class DashboardService : IDashboardService
     /// <summary>
     /// Counts only records where both related entities belong to the requested owner.
     /// </summary>
-    public async Task<QuickStatusDashboardDto> GetQuickStatusAsync(Guid ownerUserId)
+    public async Task<QuickStatusDashboardDto> GetQuickStatusAsync(Guid ownerUserId, CancellationToken cancellationToken = default)
     {
         var counts = await _context.Trackings
             .AsNoTracking()
@@ -59,7 +62,7 @@ public class DashboardService : IDashboardService
                 LastWeek = group.Count(t => t.Status == TrackingStatus.LastWeek),
                 Finished = group.Count(t => t.Status == TrackingStatus.Finished),
             })
-            .SingleOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
 
         return new QuickStatusDashboardDto(
             counts?.Total ?? 0,

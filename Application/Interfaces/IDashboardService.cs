@@ -4,6 +4,6 @@ namespace WarcraftArchive.Api.Application.Interfaces;
 
 public interface IDashboardService
 {
-    Task<WeeklyDashboardDto> GetWeeklyAsync(Guid ownerUserId);
-    Task<QuickStatusDashboardDto> GetQuickStatusAsync(Guid ownerUserId);
+    Task<WeeklyDashboardDto> GetWeeklyAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
+    Task<QuickStatusDashboardDto> GetQuickStatusAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
 }

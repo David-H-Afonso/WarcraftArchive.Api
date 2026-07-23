@@ -9,12 +9,30 @@ public static class DashboardEndpoints
     {
         var group = app.MapGroup("/dashboard").WithTags("Dashboard").RequireAuthorization();
 
-        group.MapGet("/weekly", async (IDashboardService service, HttpContext ctx) =>
+        group.MapGet("/weekly", async (
+            IDashboardService service,
+            IHouseholdIntegrationService householdIntegration,
+            HttpContext ctx,
+            CancellationToken cancellationToken) =>
         {
+            var rawBearerToken = HouseholdIntegrationEndpoints.GetBearerToken(ctx);
+            if (rawBearerToken?.StartsWith("wai_", StringComparison.Ordinal) == true)
+            {
+                var integrationAuthentication = await householdIntegration.AuthenticateAccessTokenAsync(
+                    rawBearerToken,
+                    HouseholdScopes.DashboardRead,
+                    cancellationToken);
+                if (integrationAuthentication is null)
+                    return Results.Unauthorized();
+
+                return Results.Ok(await service.GetWeeklyAsync(integrationAuthentication.UserId, cancellationToken));
+            }
+
             var userId = ctx.GetUserId();
             if (userId == null) return Results.Unauthorized();
-            return Results.Ok(await service.GetWeeklyAsync(userId.Value));
-        }).WithName("GetWeeklyDashboard")
+            return Results.Ok(await service.GetWeeklyAsync(userId.Value, cancellationToken));
+        }).AllowAnonymous()
+         .WithName("GetWeeklyDashboard")
          .WithSummary("Aggregated summary of Weekly trackings grouped by status — ideal for home screen");
         app.MapGet("/dashboard/quick-status", async (
             IDashboardService service,
@@ -34,14 +52,14 @@ public static class DashboardEndpoints
                 if (!integrationAuthentication.Scopes.Contains(HouseholdScopes.DashboardRead))
                     return Results.Forbid();
 
-                return Results.Ok(await service.GetQuickStatusAsync(integrationAuthentication.UserId));
+                return Results.Ok(await service.GetQuickStatusAsync(integrationAuthentication.UserId, cancellationToken));
             }
 
             var userId = ctx.GetUserId();
             if (userId is null)
                 return Results.Unauthorized();
 
-            return Results.Ok(await service.GetQuickStatusAsync(userId.Value));
+            return Results.Ok(await service.GetQuickStatusAsync(userId.Value, cancellationToken));
         })
         .AllowAnonymous()
         .WithTags("Dashboard")
