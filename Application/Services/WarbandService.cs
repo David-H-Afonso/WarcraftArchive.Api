@@ -19,9 +19,10 @@ public class WarbandService : IWarbandService
             .Select(w => ToDto(w))
             .ToListAsync();
 
-    public async Task<WarbandDto?> GetByIdAsync(Guid id)
+    public async Task<WarbandDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
-        var w = await _context.Warbands.FindAsync(id);
+        var w = await _context.Warbands
+            .FirstOrDefaultAsync(w => w.Id == id && w.OwnerUserId == ownerUserId);
         return w == null ? null : ToDto(w);
     }
 

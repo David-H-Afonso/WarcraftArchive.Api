@@ -6,11 +6,13 @@ public static class HouseholdScopes
 {
     public const string ProfileRead = "profile.read";
     public const string DashboardRead = "dashboard.read";
+    public const string TrackingStatusWrite = "tracking.status.write";
 
     public static readonly IReadOnlySet<string> Allowed = new HashSet<string>(StringComparer.Ordinal)
     {
         ProfileRead,
         DashboardRead,
+        TrackingStatusWrite,
     };
 }
 

@@ -17,9 +17,11 @@ public static class CharacterEndpoints
             return Results.Ok(await service.GetAllAsync(userId.Value));
         }).WithName("GetCharacters").WithSummary("List characters for the current user");
 
-        group.MapGet("/{id:guid}", async (Guid id, ICharacterService service) =>
+        group.MapGet("/{id:guid}", async (Guid id, ICharacterService service, HttpContext ctx) =>
         {
-            var character = await service.GetByIdAsync(id);
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var character = await service.GetByIdAsync(id, userId.Value);
             return character == null ? Results.NotFound() : Results.Ok(character);
         }).WithName("GetCharacterById").WithSummary("Get a character by ID");
 
@@ -33,23 +35,28 @@ public static class CharacterEndpoints
                 return Results.BadRequest(new { message = "Class is required." });
 
             var character = await service.CreateAsync(userId.Value, request);
+            if (character == null) return Results.NotFound();
             return Results.Created($"/characters/{character.Id}", character);
         }).WithName("CreateCharacter").WithSummary("Create a new character");
 
-        group.MapPut("/{id:guid}", async (Guid id, UpdateCharacterRequest request, ICharacterService service) =>
+        group.MapPut("/{id:guid}", async (Guid id, UpdateCharacterRequest request, ICharacterService service, HttpContext ctx) =>
         {
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(request.Name))
                 return Results.BadRequest(new { message = "Name is required." });
             if (string.IsNullOrWhiteSpace(request.Class))
                 return Results.BadRequest(new { message = "Class is required." });
 
-            var character = await service.UpdateAsync(id, request);
+            var character = await service.UpdateAsync(id, userId.Value, request);
             return character == null ? Results.NotFound() : Results.Ok(character);
         }).WithName("UpdateCharacter").WithSummary("Update a character");
 
-        group.MapDelete("/{id:guid}", async (Guid id, ICharacterService service) =>
+        group.MapDelete("/{id:guid}", async (Guid id, ICharacterService service, HttpContext ctx) =>
         {
-            var deleted = await service.DeleteAsync(id);
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var deleted = await service.DeleteAsync(id, userId.Value);
             return deleted ? Results.NoContent() : Results.NotFound();
         }).WithName("DeleteCharacter").WithSummary("Delete a character");
     }

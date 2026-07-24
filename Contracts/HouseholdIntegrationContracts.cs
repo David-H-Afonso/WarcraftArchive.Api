@@ -1,3 +1,5 @@
+using WarcraftArchive.Api.Domain.Enums;
+
 namespace WarcraftArchive.Api.Contracts;
 
 public sealed record HouseholdAuthorizeRequest
@@ -47,3 +49,24 @@ public sealed record HouseholdMeResponse(
     IReadOnlyList<string> Scopes);
 
 public sealed record HouseholdOAuthError(string Error);
+
+public sealed record UpdateHouseholdTrackingStatusRequest(TrackingStatus Status);
+
+public sealed record HouseholdTrackingStatusDetail(
+    Guid Id,
+    Guid CharacterId,
+    string CharacterName,
+    string? CharacterClass,
+    string? CharacterRace,
+    Guid ContentId,
+    string ContentName,
+    string Expansion,
+    int Difficulty,
+    string DifficultyLabel,
+    int Frequency,
+    string Period,
+    int Status,
+    string StatusLabel,
+    string? Comment,
+    DateTime? LastCompletedAt,
+    DateTime UpdatedAt);

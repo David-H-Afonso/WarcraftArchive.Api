@@ -85,6 +85,43 @@ public static class HouseholdIntegrationEndpoints
         .AllowAnonymous()
         .WithName("GetHouseholdConnectionIdentity")
         .WithSummary("Return the active source account and granted scopes for an integration access token");
+
+        group.MapPatch("/trackings/{id:guid}/status", async (
+            Guid id,
+            UpdateHouseholdTrackingStatusRequest request,
+            ITrackingService trackingService,
+            IHouseholdIntegrationService integrationService,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+        {
+            var rawToken = GetBearerToken(context);
+            if (rawToken is null)
+                return Results.Unauthorized();
+
+            var authentication = await integrationService.AuthenticateAccessTokenAsync(
+                rawToken,
+                null,
+                cancellationToken);
+            if (authentication is null)
+                return Results.Unauthorized();
+            if (!authentication.Scopes.Contains(HouseholdScopes.TrackingStatusWrite))
+                return Results.Forbid();
+
+            var (detail, error) = await trackingService.UpdateHouseholdStatusAsync(
+                id,
+                authentication.UserId,
+                request,
+                cancellationToken);
+            if (detail is null && error is null)
+                return Results.NotFound();
+            if (error is not null)
+                return Results.BadRequest(new { message = error });
+
+            return Results.Ok(detail);
+        })
+        .AllowAnonymous()
+        .WithName("UpdateHouseholdTrackingStatus")
+        .WithSummary("Update only an owned tracking status using a scoped Household connection");
     }
 
     internal static string? GetBearerToken(HttpContext context)

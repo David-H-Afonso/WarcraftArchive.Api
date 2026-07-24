@@ -17,9 +17,11 @@ public static class ContentEndpoints
             return Results.Ok(await service.GetAllAsync(userId.Value, expansion));
         }).WithName("GetContents").WithSummary("List content for the current user, optionally filtered by expansion");
 
-        group.MapGet("/{id:guid}", async (Guid id, IContentService service) =>
+        group.MapGet("/{id:guid}", async (Guid id, IContentService service, HttpContext ctx) =>
         {
-            var content = await service.GetByIdAsync(id);
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var content = await service.GetByIdAsync(id, userId.Value);
             return content == null ? Results.NotFound() : Results.Ok(content);
         }).WithName("GetContentById").WithSummary("Get content by ID");
 
@@ -33,6 +35,7 @@ public static class ContentEndpoints
                 return Results.BadRequest(new { message = "Expansion is required." });
 
             var content = await service.CreateAsync(userId.Value, request);
+            if (content == null) return Results.NotFound();
             return Results.Created($"/contents/{content.Id}", content);
         }).WithName("CreateContent").WithSummary("Create a new content entry");
 

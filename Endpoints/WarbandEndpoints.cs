@@ -17,9 +17,11 @@ public static class WarbandEndpoints
             return Results.Ok(await service.GetAllAsync(userId.Value));
         }).WithName("GetWarbands").WithSummary("List warbands for the current user");
 
-        group.MapGet("/{id:guid}", async (Guid id, IWarbandService service) =>
+        group.MapGet("/{id:guid}", async (Guid id, IWarbandService service, HttpContext ctx) =>
         {
-            var w = await service.GetByIdAsync(id);
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var w = await service.GetByIdAsync(id, userId.Value);
             return w == null ? Results.NotFound() : Results.Ok(w);
         }).WithName("GetWarbandById").WithSummary("Get warband by ID");
 
@@ -62,7 +64,7 @@ public static class WarbandEndpoints
             if (userId == null) return Results.Unauthorized();
             if (items == null || items.Count == 0) return Results.BadRequest(new { message = "No items provided." });
             var ok = await service.ReorderAsync(userId.Value, items);
-            return ok ? Results.NoContent() : Results.BadRequest(new { message = "One or more warbands not found." });
+            return ok ? Results.NoContent() : Results.NotFound();
         }).WithName("ReorderWarbands").WithSummary("Reorder warbands for the current user");
     }
 }

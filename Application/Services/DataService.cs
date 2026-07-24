@@ -31,7 +31,10 @@ public class DataService : IDataService
         var sb = new StringBuilder();
         sb.AppendLine("Name,Class,Race,Level,Covenant,Warband");
         foreach (var c in characters)
-            sb.AppendLine($"{Csv(c.Name)},{Csv(c.Class)},{Csv(c.Race)},{c.Level},{Csv(c.Covenant)},{Csv(c.Warband?.Name)}");
+        {
+            var warbandName = c.Warband?.OwnerUserId == userId ? c.Warband.Name : null;
+            sb.AppendLine($"{Csv(c.Name)},{Csv(c.Class)},{Csv(c.Race)},{c.Level},{Csv(c.Covenant)},{Csv(warbandName)}");
+        }
 
         return sb.ToString();
     }
@@ -49,7 +52,9 @@ public class DataService : IDataService
         foreach (var c in contents)
         {
             var diffs = FlagsToString((DifficultyFlags)c.AllowedDifficulties);
-            var motives = string.Join("|", c.Motives.Select(m => m.Name));
+            var motives = string.Join("|", c.Motives
+                .Where(m => m.OwnerUserId == userId)
+                .Select(m => m.Name));
             sb.AppendLine($"{Csv(c.Name)},{Csv(c.Expansion)},{Csv(diffs)},{Csv(motives)},{Csv(c.Comment)}");
         }
 
@@ -61,7 +66,8 @@ public class DataService : IDataService
         var trackings = await _db.Trackings
             .Include(t => t.Character)
             .Include(t => t.Content)
-            .Where(t => t.Character.OwnerUserId == userId)
+            .Where(t => t.Character.OwnerUserId == userId
+                && t.Content.OwnerUserId == userId)
             .OrderBy(t => t.Content.Name).ThenBy(t => t.Character.Name)
             .ToListAsync();
 

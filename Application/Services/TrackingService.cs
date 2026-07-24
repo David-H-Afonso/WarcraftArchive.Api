@@ -13,7 +13,7 @@ public class TrackingService : ITrackingService
     public TrackingService(AppDbContext context) => _context = context;
 
     public async Task<List<TrackingDto>> GetAllAsync(
-        Guid? ownerUserId, Guid? characterId, TrackingStatus? status, Frequency? frequency,
+        Guid ownerUserId, Guid? characterId, TrackingStatus? status, Frequency? frequency,
         string? expansion, Guid? motiveId, Guid? contentId)
     {
         var query = _context.Trackings
@@ -21,11 +21,8 @@ public class TrackingService : ITrackingService
             .Include(t => t.Content).ThenInclude(c => c.Motives)
             .AsQueryable();
 
-        if (ownerUserId.HasValue)
-        {
-            query = query.Where(t => t.Character.OwnerUserId == ownerUserId.Value
-                                  && t.Content.OwnerUserId == ownerUserId.Value);
-        }
+        query = query.Where(t => t.Character.OwnerUserId == ownerUserId
+                              && t.Content.OwnerUserId == ownerUserId);
         if (characterId.HasValue) query = query.Where(t => t.CharacterId == characterId.Value);
         if (status.HasValue) query = query.Where(t => t.Status == status.Value);
         if (frequency.HasValue) query = query.Where(t => t.Frequency == frequency.Value);
@@ -36,7 +33,8 @@ public class TrackingService : ITrackingService
             query = query.Where(t => t.Content.Expansion.ToLower().Contains(exp));
         }
         if (motiveId.HasValue)
-            query = query.Where(t => t.Content.Motives.Any(m => m.Id == motiveId.Value));
+            query = query.Where(t => t.Content.Motives.Any(m => m.Id == motiveId.Value
+                && m.OwnerUserId == ownerUserId));
 
         var list = await query
             .OrderBy(t => t.Content.Expansion).ThenBy(t => t.Content.Name).ThenBy(t => t.Character.Name)
@@ -44,23 +42,25 @@ public class TrackingService : ITrackingService
         return list.Select(ToDto).ToList();
     }
 
-    public async Task<TrackingDto?> GetByIdAsync(Guid id)
+    public async Task<TrackingDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
         var t = await _context.Trackings
             .Include(t => t.Character)
             .Include(t => t.Content).ThenInclude(c => c.Motives)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .FirstOrDefaultAsync(t => t.Id == id
+                && t.Character.OwnerUserId == ownerUserId
+                && t.Content.OwnerUserId == ownerUserId);
         return t == null ? null : ToDto(t);
     }
 
     public async Task<(TrackingDto? Dto, string? Error)> CreateAsync(Guid ownerUserId, CreateTrackingRequest request)
     {
-        var character = await _context.Characters.FindAsync(request.CharacterId);
+        var character = await _context.Characters
+            .FirstOrDefaultAsync(c => c.Id == request.CharacterId && c.OwnerUserId == ownerUserId);
         if (character == null) return (null, "Character not found.");
-        if (character.OwnerUserId != ownerUserId) return (null, "Character not found.");
-        var content = await _context.Contents.FindAsync(request.ContentId);
+        var content = await _context.Contents
+            .FirstOrDefaultAsync(c => c.Id == request.ContentId && c.OwnerUserId == ownerUserId);
         if (content == null) return (null, "Content not found.");
-        if (content.OwnerUserId != ownerUserId) return (null, "Content not found.");
         // Difficulty is already a DifficultyFlags single-flag value
         if ((content.AllowedDifficulties & (int)request.Difficulty) == 0)
             return (null, $"Difficulty '{request.Difficulty}' is not allowed for this content. Allowed: {(DifficultyFlags)content.AllowedDifficulties}");
@@ -89,9 +89,10 @@ public class TrackingService : ITrackingService
         var tracking = await _context.Trackings
             .Include(t => t.Character)
             .Include(t => t.Content).ThenInclude(c => c.Motives)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .FirstOrDefaultAsync(t => t.Id == id
+                && t.Character.OwnerUserId == ownerUserId
+                && t.Content.OwnerUserId == ownerUserId);
         if (tracking == null) return (null, null);
-        if (tracking.Character.OwnerUserId != ownerUserId) return (null, null);
         // Difficulty is already a DifficultyFlags single-flag value
         if ((tracking.Content.AllowedDifficulties & (int)request.Difficulty) == 0)
             return (null, $"Difficulty '{request.Difficulty}' is not allowed for this content. Allowed: {(DifficultyFlags)tracking.Content.AllowedDifficulties}");
@@ -113,12 +114,50 @@ public class TrackingService : ITrackingService
     {
         var tracking = await _context.Trackings
             .Include(t => t.Character)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .Include(t => t.Content)
+            .FirstOrDefaultAsync(t => t.Id == id
+                && t.Character.OwnerUserId == ownerUserId
+                && t.Content.OwnerUserId == ownerUserId);
         if (tracking == null) return false;
-        if (tracking.Character.OwnerUserId != ownerUserId) return false;
         _context.Trackings.Remove(tracking);
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<(HouseholdTrackingStatusDetail? Detail, string? Error)> UpdateHouseholdStatusAsync(
+        Guid id,
+        Guid ownerUserId,
+        UpdateHouseholdTrackingStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var tracking = await _context.Trackings
+            .Include(t => t.Character)
+            .Include(t => t.Content)
+            .FirstOrDefaultAsync(t => t.Id == id
+                && t.Character.OwnerUserId == ownerUserId
+                && t.Content.OwnerUserId == ownerUserId, cancellationToken);
+        if (tracking is null)
+            return (null, null);
+
+        if (!Enum.IsDefined(request.Status))
+            return (null, "Unknown tracking status.");
+
+        var frequencyError = ValidateStatusFrequency(request.Status, tracking.Frequency);
+        if (frequencyError is not null)
+            return (null, frequencyError);
+
+        if (!IsAllowedStatusTransition(tracking.Status, request.Status))
+            return (null, $"Transition from {tracking.Status} to {request.Status} is not allowed.");
+
+        if (tracking.Status != request.Status)
+        {
+            tracking.Status = request.Status;
+            if (request.Status == TrackingStatus.Finished)
+                tracking.LastCompletedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        return (ToHouseholdStatusDetail(tracking), null);
     }
 
     internal static TrackingDto ToDto(Tracking t) => new(
@@ -128,4 +167,54 @@ public class TrackingService : ITrackingService
         t.Difficulty, t.Frequency, t.Status,
         t.Comment, t.LastCompletedAt,
         t.CreatedAt, t.UpdatedAt);
+
+    private static string? ValidateStatusFrequency(TrackingStatus status, Frequency frequency) => status switch
+    {
+        TrackingStatus.LastDay when frequency != Frequency.Daily =>
+            "LastDay status is only valid for Daily trackings.",
+        TrackingStatus.LastWeek when frequency != Frequency.Weekly =>
+            "LastWeek status is only valid for Weekly trackings.",
+        _ => null,
+    };
+
+    private static bool IsAllowedStatusTransition(TrackingStatus current, TrackingStatus next) =>
+        current == next || current switch
+        {
+            TrackingStatus.NotStarted => next == TrackingStatus.Pending,
+            TrackingStatus.Pending => next is TrackingStatus.NotStarted or TrackingStatus.InProgress,
+            TrackingStatus.InProgress => next is TrackingStatus.Pending or TrackingStatus.Finished,
+            TrackingStatus.Finished => next is TrackingStatus.NotStarted or TrackingStatus.InProgress
+                or TrackingStatus.LastDay or TrackingStatus.LastWeek,
+            TrackingStatus.LastDay => next is TrackingStatus.NotStarted or TrackingStatus.Finished,
+            TrackingStatus.LastWeek => next is TrackingStatus.NotStarted or TrackingStatus.Finished,
+            _ => false,
+        };
+
+    private static HouseholdTrackingStatusDetail ToHouseholdStatusDetail(Tracking tracking) => new(
+        tracking.Id,
+        tracking.CharacterId,
+        tracking.Character.Name,
+        tracking.Character.Class,
+        tracking.Character.Race,
+        tracking.ContentId,
+        tracking.Content.Name,
+        tracking.Content.Expansion,
+        (int)tracking.Difficulty,
+        tracking.Difficulty.ToString(),
+        (int)tracking.Frequency,
+        tracking.Frequency.ToString(),
+        (int)tracking.Status,
+        ToStatusLabel(tracking.Status),
+        tracking.Comment,
+        tracking.LastCompletedAt,
+        tracking.UpdatedAt);
+
+    private static string ToStatusLabel(TrackingStatus status) => status switch
+    {
+        TrackingStatus.NotStarted => "Not Started",
+        TrackingStatus.InProgress => "In Progress",
+        TrackingStatus.LastDay => "Last Day",
+        TrackingStatus.LastWeek => "Last Week",
+        _ => status.ToString(),
+    };
 }

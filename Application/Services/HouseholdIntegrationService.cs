@@ -367,7 +367,12 @@ public sealed class HouseholdIntegrationService : IHouseholdIntegrationService
         if (distinct.Count != requestedScopes.Count || distinct.Any(scope => !HouseholdScopes.Allowed.Contains(scope)))
             return null;
 
-        return new[] { HouseholdScopes.ProfileRead, HouseholdScopes.DashboardRead }
+        return new[]
+            {
+                HouseholdScopes.ProfileRead,
+                HouseholdScopes.DashboardRead,
+                HouseholdScopes.TrackingStatusWrite,
+            }
             .Where(distinct.Contains)
             .ToArray();
     }

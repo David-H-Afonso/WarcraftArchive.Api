@@ -11,25 +11,32 @@ public class CharacterService : ICharacterService
     private readonly AppDbContext _context;
     public CharacterService(AppDbContext context) => _context = context;
 
-    public async Task<List<CharacterDto>> GetAllAsync(Guid? ownerUserId = null)
+    public async Task<List<CharacterDto>> GetAllAsync(Guid ownerUserId)
     {
-        var q = _context.Characters
+        return await _context.Characters
             .Include(c => c.OwnerUser)
             .Include(c => c.Warband)
-            .AsQueryable();
-        if (ownerUserId.HasValue)
-            q = q.Where(c => c.OwnerUserId == ownerUserId.Value);
-        return await q.OrderBy(c => c.Name).Select(c => ToDto(c)).ToListAsync();
+            .Where(c => c.OwnerUserId == ownerUserId)
+            .OrderBy(c => c.Name)
+            .Select(c => ToDto(c))
+            .ToListAsync();
     }
 
-    public async Task<CharacterDto?> GetByIdAsync(Guid id)
+    public async Task<CharacterDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
-        var c = await _context.Characters.Include(c => c.OwnerUser).Include(c => c.Warband).FirstOrDefaultAsync(c => c.Id == id);
+        var c = await _context.Characters
+            .Include(c => c.OwnerUser)
+            .Include(c => c.Warband)
+            .FirstOrDefaultAsync(c => c.Id == id && c.OwnerUserId == ownerUserId);
         return c == null ? null : ToDto(c);
     }
 
-    public async Task<CharacterDto> CreateAsync(Guid ownerUserId, CreateCharacterRequest request)
+    public async Task<CharacterDto?> CreateAsync(Guid ownerUserId, CreateCharacterRequest request)
     {
+        if (request.WarbandId.HasValue && !await _context.Warbands
+                .AnyAsync(w => w.Id == request.WarbandId.Value && w.OwnerUserId == ownerUserId))
+            return null;
+
         var character = new Character
         {
             Name = request.Name.Trim(),
@@ -47,10 +54,18 @@ public class CharacterService : ICharacterService
         return ToDto(character);
     }
 
-    public async Task<CharacterDto?> UpdateAsync(Guid id, UpdateCharacterRequest request)
+    public async Task<CharacterDto?> UpdateAsync(Guid id, Guid ownerUserId, UpdateCharacterRequest request)
     {
-        var character = await _context.Characters.Include(c => c.OwnerUser).Include(c => c.Warband).FirstOrDefaultAsync(c => c.Id == id);
+        var character = await _context.Characters
+            .Include(c => c.OwnerUser)
+            .Include(c => c.Warband)
+            .FirstOrDefaultAsync(c => c.Id == id && c.OwnerUserId == ownerUserId);
         if (character == null) return null;
+
+        if (request.WarbandId.HasValue && !await _context.Warbands
+                .AnyAsync(w => w.Id == request.WarbandId.Value && w.OwnerUserId == ownerUserId))
+            return null;
+
         character.Name = request.Name.Trim();
         character.Level = request.Level;
         character.Class = request.Class.Trim();
@@ -63,18 +78,23 @@ public class CharacterService : ICharacterService
         return ToDto(character);
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, Guid ownerUserId)
     {
-        var character = await _context.Characters.FindAsync(id);
+        var character = await _context.Characters
+            .FirstOrDefaultAsync(c => c.Id == id && c.OwnerUserId == ownerUserId);
         if (character == null) return false;
         _context.Characters.Remove(character);
         await _context.SaveChangesAsync();
         return true;
     }
 
-    private static CharacterDto ToDto(Character c) => new(
-        c.Id, c.Name, c.Level, c.Class, c.Race, c.Covenant,
-        c.WarbandId, c.Warband?.Name, c.Warband?.Color,
-        c.OwnerUserId, c.OwnerUser?.UserName,
-        c.CreatedAt, c.UpdatedAt);
+    private static CharacterDto ToDto(Character c)
+    {
+        var warband = c.Warband?.OwnerUserId == c.OwnerUserId ? c.Warband : null;
+        return new CharacterDto(
+            c.Id, c.Name, c.Level, c.Class, c.Race, c.Covenant,
+            warband?.Id, warband?.Name, warband?.Color,
+            c.OwnerUserId, c.OwnerUser?.UserName,
+            c.CreatedAt, c.UpdatedAt);
+    }
 }

@@ -19,9 +19,10 @@ public class UserMotiveService : IUserMotiveService
             .Select(m => ToDto(m))
             .ToListAsync();
 
-    public async Task<UserMotiveDto?> GetByIdAsync(Guid id)
+    public async Task<UserMotiveDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
-        var m = await _context.UserMotives.FindAsync(id);
+        var m = await _context.UserMotives
+            .FirstOrDefaultAsync(m => m.Id == id && m.OwnerUserId == ownerUserId);
         return m == null ? null : ToDto(m);
     }
 

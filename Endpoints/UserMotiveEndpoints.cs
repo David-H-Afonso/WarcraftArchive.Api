@@ -17,9 +17,11 @@ public static class UserMotiveEndpoints
             return Results.Ok(await service.GetAllAsync(userId.Value));
         }).WithName("GetUserMotives").WithSummary("List motives for the current user");
 
-        group.MapGet("/{id:guid}", async (Guid id, IUserMotiveService service) =>
+        group.MapGet("/{id:guid}", async (Guid id, IUserMotiveService service, HttpContext ctx) =>
         {
-            var m = await service.GetByIdAsync(id);
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var m = await service.GetByIdAsync(id, userId.Value);
             return m == null ? Results.NotFound() : Results.Ok(m);
         }).WithName("GetUserMotiveById").WithSummary("Get motive by ID");
 

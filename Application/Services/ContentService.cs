@@ -26,15 +26,22 @@ public class ContentService : IContentService
         return list.Select(ToDto).ToList();
     }
 
-    public async Task<ContentDto?> GetByIdAsync(Guid id)
+    public async Task<ContentDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
-        var c = await _context.Contents.Include(co => co.Motives).FirstOrDefaultAsync(co => co.Id == id);
+        var c = await _context.Contents
+            .Include(co => co.Motives)
+            .FirstOrDefaultAsync(co => co.Id == id && co.OwnerUserId == ownerUserId);
         return c == null ? null : ToDto(c);
     }
 
-    public async Task<ContentDto> CreateAsync(Guid ownerUserId, CreateContentRequest request)
+    public async Task<ContentDto?> CreateAsync(Guid ownerUserId, CreateContentRequest request)
     {
-        var motives = await _context.UserMotives.Where(m => request.MotiveIds.Contains(m.Id)).ToListAsync();
+        var motiveIds = request.MotiveIds.Distinct().ToList();
+        var motives = await _context.UserMotives
+            .Where(m => m.OwnerUserId == ownerUserId && motiveIds.Contains(m.Id))
+            .ToListAsync();
+        if (motives.Count != motiveIds.Count) return null;
+
         var content = new Content
         {
             Name = request.Name.Trim(),
@@ -55,11 +62,17 @@ public class ContentService : IContentService
         var content = await _context.Contents.Include(co => co.Motives)
             .FirstOrDefaultAsync(co => co.Id == id && co.OwnerUserId == ownerUserId);
         if (content == null) return null;
+
+        var motiveIds = request.MotiveIds.Distinct().ToList();
+        var motives = await _context.UserMotives
+            .Where(m => m.OwnerUserId == ownerUserId && motiveIds.Contains(m.Id))
+            .ToListAsync();
+        if (motives.Count != motiveIds.Count) return null;
+
         content.Name = request.Name.Trim();
         content.Expansion = request.Expansion.Trim();
         content.Comment = request.Comment?.Trim();
         content.AllowedDifficulties = request.AllowedDifficulties;
-        var motives = await _context.UserMotives.Where(m => request.MotiveIds.Contains(m.Id)).ToListAsync();
         content.Motives = motives;
         await _context.SaveChangesAsync();
         return ToDto(content);
@@ -76,6 +89,9 @@ public class ContentService : IContentService
 
     private static ContentDto ToDto(Content c) => new(
         c.Id, c.Name, c.Expansion, c.Comment, c.AllowedDifficulties,
-        c.Motives.Select(m => new UserMotiveDto(m.Id, m.Name, m.Color, m.OwnerUserId, m.CreatedAt, m.UpdatedAt)).ToList(),
+        c.Motives
+            .Where(m => m.OwnerUserId == c.OwnerUserId)
+            .Select(m => new UserMotiveDto(m.Id, m.Name, m.Color, m.OwnerUserId, m.CreatedAt, m.UpdatedAt))
+            .ToList(),
         c.CreatedAt, c.UpdatedAt);
 }
