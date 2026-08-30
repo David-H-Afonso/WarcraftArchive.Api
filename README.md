@@ -13,6 +13,7 @@ RESTful API for WarcraftArchive — a personal World of Warcraft progress tracke
 - **Admin Panel** — User management for self-hosted multi-user instances
 - **JWT Authentication** — Access + refresh token flow with BCrypt password hashing
 - **Household Connections** — User-consented PKCE S256 connection flow with isolated rotating tokens
+- **Battle.net Contract Probe** — Development-only OAuth validation without persistence or personal payload exposure
 - **Seed Support** — Optional admin user and demo data seeding on first run
 
 ## Tech Stack
@@ -171,6 +172,100 @@ days, rotate on every use, and reuse revokes only that connection's token family
 credentials are persisted only as hashes. Redirect URIs use exact ordinal matching: no wildcard
 scheme, host, port, path, or prefix matching.
 
+### Battle.net development probe
+
+The Battle.net endpoints below are mapped only when `ASPNETCORE_ENVIRONMENT=Development`. They validate
+the Authorization Code and WoW Profile API contracts without writing connections, tokens, identities,
+or payloads to SQLite:
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/integrations/battlenet/probe/start` | Create a single-use in-memory state and redirect to Battle.net |
+| GET | `/api/integrations/battlenet/callback` | Validate state, exchange the code, and run the sanitized probe |
+| GET | `/api/integrations/battlenet/probe/status` | Return only booleans, statuses, and counts from the latest probe |
+
+Run the HTTPS launch profile so the callback exactly matches the registered local URI:
+
+```bash
+dotnet run --launch-profile https
+```
+
+Then open `https://localhost:7220/api/integrations/battlenet/probe/start`. The temporary probe callback is
+`/api/integrations/battlenet/probe/callback`. Do not expose these routes in production; the persistent
+connection uses `/api/integrations/battlenet/callback` below.
+
+### Synchronization foundation
+
+The authenticated synchronization API reads status and history only from local SQLite. The `fixture`
+provider is registered only in Development and exercises idempotence, retries, safe failures, leases,
+conditional revalidation, and TTL without persisting Battle.net data.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/sync/status` | Return local freshness, provider availability, counts, and latest run |
+| POST | `/api/sync/runs` | Queue one owner-scoped synchronization batch (`202 Accepted`) |
+| POST | `/api/sync/runs/{id}/cancel` | Request cancellation of a queued or running batch |
+| GET | `/api/sync/runs` | List owner-scoped run history |
+| GET | `/api/sync/runs/{id}` | Get one owner-scoped run |
+| GET | `/api/sync/records/{id}/revisions` | List durable revisions for one record |
+| GET/POST/PUT/DELETE | `/api/sync/schedules` | Manage scheduled refreshes |
+| POST | `/api/sync/maintenance/purge-expired` | Export before purging expired external snapshots |
+
+### Media and owner exports
+
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/api/media/{id}/ingest` | Download an approved HTTPS asset into local content-addressed storage |
+| GET/HEAD | `/api/media/{id}` | Serve a non-expired local asset for its owner |
+| POST | `/api/data/owner-exports` | Create a private ZIP export without passwords, tokens, or provider snapshots |
+| GET | `/api/data/owner-exports/{id}` | Download an unexpired export owned by the current user |
+
+The sync worker processes queued runs, pending media, schedules, lease recovery, TTL cleanup,
+orphaned blob cleanup, and expired export cleanup. External purge requires `Confirm=true` and a
+fresh `OwnerDataExportId`; active runs are rejected to avoid deleting data while a batch is applying.
+
+### Battle.net connection
+
+The persistent Battle.net integration is optional and owner-scoped. The local JWT starts the flow, while
+the callback is anonymous and correlated by a single-use persisted `state`. The backend uses Authorization
+Code + PKCE S256, protects the verifier and provider tokens with ASP.NET Data Protection, and never sends
+provider credentials to the frontend. Blizzard refresh tokens are optional because the verified EU contract
+does not guarantee one; an expired or rejected access token changes the connection to `needs_reconnect`
+without deleting the last local roster.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/api/integrations/battlenet/connect/start` | Start an authenticated PKCE connection |
+| GET | `/api/integrations/battlenet/callback` | Consume the one-time callback and import the roster |
+| GET | `/api/integrations/battlenet/connection` | Read the current user's connection and local roster |
+| POST | `/api/integrations/battlenet/connection/sync` | Refresh the roster when the access token is valid |
+| DELETE | `/api/integrations/battlenet/connection` | Delete provider credentials and detach external identities |
+
+The callback redirects only to the configured `BattleNet:FrontendUrl` and returns a safe result code in the
+hash route. It does not include authorization codes, tokens, account payloads, or provider error details.
+External characters are linked by stable provider identifiers, not by display name. Disconnect preserves
+the local character row and all `Tracking` data while removing the external connection, accounts, and identities.
+
+### Public catalog
+
+Game Data is configured independently from private Battle.net profile access. For the current setup use
+region `us` (`us.api.blizzard.com`), namespace `static-us`, and the user's primary realms `illidan` and
+`moon-guard` as roster attributes. Public Client Credentials remain server-side and in-memory only.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/catalog/search` | Search stored mounts, factions, and achievements locally |
+| GET | `/api/catalog/{id}` | Read one local catalog entry without an external call |
+| POST | `/api/catalog/{id}/resolve` | Refresh one public detail and store a revision |
+| POST | `/api/catalog/sync/{entityType}` | Sync a bounded public index with `static-us` and locale fallback |
+
+The frontend entry point is `/#/discover`. Search is local-only and preserves `Unknown`/expired states;
+an unavailable Blizzard endpoint is never represented as an empty collection or a false negative.
+
+The frontend entry point is `/#/sync`. Production can display stored history and freshness, but
+`canStart` is false until a real provider is registered. See `docs/phase-1-progress.md` for invariants,
+migration evidence, and remaining Phase 1 work.
+
 ### Data (Admin)
 
 | Method | Route                           | Description                     |
@@ -228,6 +323,40 @@ WarcraftArchive.Api/
 | `HOUSEHOLD_ACCESS_TOKEN_MINUTES` | Integration access-token lifetime | `15` |
 | `HOUSEHOLD_REFRESH_TOKEN_DAYS` | Integration refresh-token lifetime | `30` |
 | `HOUSEHOLD_AUTHORIZATION_CODE_MINUTES` | One-time authorization-code lifetime | `5` |
+| `BATTLENET_CLIENT_ID` | Battle.net OAuth client ID (server-side config) | _(probe disabled when empty)_ |
+| `BATTLENET_CLIENT_SECRET` | Battle.net OAuth client secret | _(required for probe; never expose)_ |
+| `BATTLENET_REDIRECT_URI` | Exact registered HTTPS callback | `https://localhost:7220/api/integrations/battlenet/callback` |
+| `BATTLENET_REDIRECT_URIS` | Comma-separated exact callback allowlist | _(uses `BATTLENET_REDIRECT_URI` when empty)_ |
+| `BATTLENET_PROBE_REDIRECT_URI` | Development-only probe callback | `https://localhost:7220/api/integrations/battlenet/probe/callback` |
+| `BATTLENET_PROFILE_REGION` | Private Battle.net profile region | `us` |
+| `BATTLENET_LOCALE` | Battle.net API locale | `es_ES` |
+| `BATTLENET_STATE_LIFETIME_MINUTES` | Persisted OAuth state lifetime | `10` |
+| `BATTLENET_DATA_PROTECTION_KEY_PATH` | Persistent server-side key directory | `/data/keys/battlenet` |
+| `FRONTEND_URL` | Safe callback destination origin | `http://localhost:5173` |
+| `GAME_DATA_REGION` | Public Game Data region | `us` |
+| `GAME_DATA_PRIMARY_LOCALE` | Public catalog primary locale | `es_ES` |
+| `GAME_DATA_FALLBACK_LOCALE` | Public catalog fallback locale | `en_GB` |
+| `GAME_DATA_TOKEN_SKEW_SECONDS` | Client Credentials renewal margin | `60` |
+| `GAME_DATA_MAX_PAGES_PER_SYNC` | Maximum index pages per sync | `1000` |
+| `GAME_DATA_PAGE_SIZE` | Public index page size | `1000` |
+| `GAME_DATA_MAX_RESPONSE_BYTES` | Maximum public response body | `10485760` |
+| `GAME_DATA_RETENTION_DAYS` | Public catalog freshness lifetime | `30` |
+| `Sync:MaxAttempts` | Maximum provider attempts per run | `3` |
+| `Sync:BaseRetryDelayMilliseconds` | Base delay used by exponential retry with jitter | `100` |
+| `Sync:LeaseMinutes` | Active-run lease duration | `5` |
+| `Sync:RetentionDays` | External snapshot lifetime after validation | `30` |
+| `SYNC_REVALIDATION_INTERVAL_MINUTES` | Automatic cursor revalidation interval | `1440` |
+| `SYNC_WORKER_POLL_MS` | Queue worker polling interval | `1000` |
+| `SYNC_MAINTENANCE_INTERVAL_MINUTES` | Maintenance pass interval | `5` |
+| `SYNC_MAX_DUE_CURSORS` | Maximum scheduled cursors per pass | `20` |
+| `SYNC_MEDIA_MAX_BYTES` | Maximum configured media response size | `10485760` |
+| `SYNC_EXPORT_RETENTION_DAYS` | Owner export lifetime | `7` |
+| `PROVIDER_HTTP_TIMEOUT_SECONDS` | Per-request provider timeout | `30` |
+| `PROVIDER_HTTP_MAX_ATTEMPTS` | Maximum HTTP attempts | `3` |
+| `PROVIDER_HTTP_BASE_RETRY_DELAY_MS` | HTTP retry backoff base | `100` |
+| `PROVIDER_HTTP_MAX_RESPONSE_BYTES` | Maximum provider response body | `10485760` |
+| `MEDIA_STORAGE_ROOT` | Root for atomic local media and export files | `/data/storage` |
+| `MEDIA_STORAGE_MAX_BYTES` | Maximum one stored media object | `10485760` |
 | `CORS_ALLOWED_ORIGINS`     | Comma-separated allowed origins   | _(empty)_                  |
 | `SEED_ADMIN_ENABLED`       | Create admin user on first run    | `false`                    |
 | `SEED_ADMIN_EMAIL`         | Admin user email                  | `admin@local`              |

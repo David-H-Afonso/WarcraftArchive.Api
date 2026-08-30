@@ -1,4 +1,5 @@
 using WarcraftArchive.Api.Domain.Entities.Integrations;
+using WarcraftArchive.Api.Domain.Entities.Sync;
 
 namespace WarcraftArchive.Api.Domain.Entities.Auth;
 
@@ -18,4 +19,10 @@ public class User
     public ICollection<Warband> Warbands { get; set; } = [];
     public ICollection<UserMotive> UserMotives { get; set; } = [];
     public ICollection<HouseholdConnection> HouseholdConnections { get; set; } = [];
+    public ICollection<SourceRecord> SourceRecords { get; set; } = [];
+    public ICollection<SyncRun> SyncRuns { get; set; } = [];
+    public ICollection<SyncCursor> SyncCursors { get; set; } = [];
+    public ICollection<SyncSchedule> SyncSchedules { get; set; } = [];
+    public ICollection<OwnerDataExport> OwnerDataExports { get; set; } = [];
+    public ICollection<BattleNetConnection> BattleNetConnections { get; set; } = [];
 }

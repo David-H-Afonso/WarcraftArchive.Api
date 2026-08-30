@@ -25,6 +25,14 @@ public static class CharacterEndpoints
             return character == null ? Results.NotFound() : Results.Ok(character);
         }).WithName("GetCharacterById").WithSummary("Get a character by ID");
 
+        group.MapGet("/{id:guid}/image", async (Guid id, ICharacterService service, HttpContext ctx) =>
+        {
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var image = await service.GetImageAsync(id, userId.Value);
+            return image == null ? Results.NotFound() : Results.File(image.Path, image.ContentType, lastModified: new DateTimeOffset(image.FetchedAt), enableRangeProcessing: true);
+        }).WithName("GetCharacterImage").WithSummary("Serve a locally stored character portrait");
+
         group.MapPost("/", async (CreateCharacterRequest request, ICharacterService service, HttpContext ctx) =>
         {
             var userId = ctx.GetUserId();

@@ -9,7 +9,8 @@ namespace WarcraftArchive.Api.Application.Services;
 public class CharacterService : ICharacterService
 {
     private readonly AppDbContext _context;
-    public CharacterService(AppDbContext context) => _context = context;
+    private readonly IMediaStorage? _mediaStorage;
+    public CharacterService(AppDbContext context, IMediaStorage? mediaStorage = null) { _context = context; _mediaStorage = mediaStorage; }
 
     public async Task<List<CharacterDto>> GetAllAsync(Guid ownerUserId)
     {
@@ -29,6 +30,15 @@ public class CharacterService : ICharacterService
             .Include(c => c.Warband)
             .FirstOrDefaultAsync(c => c.Id == id && c.OwnerUserId == ownerUserId);
         return c == null ? null : ToDto(c);
+    }
+
+    public async Task<CharacterImageDescriptor?> GetImageAsync(Guid id, Guid ownerUserId)
+    {
+        if (_mediaStorage == null) return null;
+        var character = await _context.Characters.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == id && candidate.OwnerUserId == ownerUserId);
+        if (character?.ImageStorageKey == null || character.ImageContentType == null || character.ImageHash == null || character.ImageFetchedAt == null) return null;
+        var path = _mediaStorage.ResolvePath(character.ImageStorageKey);
+        return File.Exists(path) ? new CharacterImageDescriptor(path, character.ImageContentType, character.ImageHash, character.ImageFetchedAt.Value) : null;
     }
 
     public async Task<CharacterDto?> CreateAsync(Guid ownerUserId, CreateCharacterRequest request)
@@ -95,6 +105,7 @@ public class CharacterService : ICharacterService
             c.Id, c.Name, c.Level, c.Class, c.Race, c.Covenant,
             warband?.Id, warband?.Name, warband?.Color,
             c.OwnerUserId, c.OwnerUser?.UserName,
+            c.ImageStorageKey == null ? null : $"/characters/{c.Id}/image", c.ImageSource,
             c.CreatedAt, c.UpdatedAt);
     }
 }

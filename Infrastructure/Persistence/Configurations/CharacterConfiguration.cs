@@ -14,6 +14,11 @@ public class CharacterConfiguration : IEntityTypeConfiguration<Character>
         e.Property(c => c.Class).IsRequired().HasMaxLength(100);
         e.Property(c => c.Race).HasMaxLength(100);
         e.Property(c => c.Covenant).HasMaxLength(100);
+        e.Property(c => c.IsExternal).IsRequired();
+        e.Property(c => c.ImageStorageKey).HasMaxLength(500);
+        e.Property(c => c.ImageContentType).HasMaxLength(200);
+        e.Property(c => c.ImageHash).HasMaxLength(64);
+        e.Property(c => c.ImageSource).HasMaxLength(30);
         e.HasOne(c => c.OwnerUser).WithMany().HasForeignKey(c => c.OwnerUserId).OnDelete(DeleteBehavior.SetNull).IsRequired(false);
         e.HasOne(c => c.Warband).WithMany(w => w.Characters).HasForeignKey(c => c.WarbandId).OnDelete(DeleteBehavior.SetNull).IsRequired(false);
     }

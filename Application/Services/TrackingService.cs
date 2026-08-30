@@ -10,12 +10,18 @@ namespace WarcraftArchive.Api.Application.Services;
 public class TrackingService : ITrackingService
 {
     private readonly AppDbContext _context;
-    public TrackingService(AppDbContext context) => _context = context;
+    private readonly TimeProvider _timeProvider;
+    public TrackingService(AppDbContext context, TimeProvider? timeProvider = null)
+    {
+        _context = context;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
     public async Task<List<TrackingDto>> GetAllAsync(
         Guid ownerUserId, Guid? characterId, TrackingStatus? status, Frequency? frequency,
         string? expansion, Guid? motiveId, Guid? contentId)
     {
+        await ReconcileDueStatesAsync(ownerUserId);
         var query = _context.Trackings
             .Include(t => t.Character)
             .Include(t => t.Content).ThenInclude(c => c.Motives)
@@ -44,6 +50,7 @@ public class TrackingService : ITrackingService
 
     public async Task<TrackingDto?> GetByIdAsync(Guid id, Guid ownerUserId)
     {
+        await ReconcileDueStatesAsync(ownerUserId);
         var t = await _context.Trackings
             .Include(t => t.Character)
             .Include(t => t.Content).ThenInclude(c => c.Motives)
@@ -217,4 +224,17 @@ public class TrackingService : ITrackingService
         TrackingStatus.LastWeek => "Last Week",
         _ => status.ToString(),
     };
+
+    private async Task ReconcileDueStatesAsync(Guid ownerUserId)
+    {
+        var trackings = await _context.Trackings
+            .Include(tracking => tracking.Character)
+            .Include(tracking => tracking.Content)
+            .Where(tracking => tracking.Character.OwnerUserId == ownerUserId
+                && tracking.Content.OwnerUserId == ownerUserId)
+            .ToListAsync();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (trackings.Any(tracking => TrackingResetTransitions.Apply(tracking, now)))
+            await _context.SaveChangesAsync();
+    }
 }

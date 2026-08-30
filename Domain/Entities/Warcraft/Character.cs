@@ -11,6 +11,12 @@ public class Character
     public string? Race { get; set; }
     public string? Covenant { get; set; }
     public Guid? WarbandId { get; set; }
+    public bool IsExternal { get; set; }
+    public string? ImageStorageKey { get; set; }
+    public string? ImageContentType { get; set; }
+    public string? ImageHash { get; set; }
+    public DateTime? ImageFetchedAt { get; set; }
+    public string? ImageSource { get; set; }
 
     /// <summary>
     /// Owner — nullable to allow future multi-user scenarios.

@@ -29,5 +29,7 @@ public record CharacterDto(
     string? WarbandColor,
     Guid? OwnerUserId,
     string? OwnerUserName,
+    string? ImageUrl,
+    string? ImageSource,
     DateTime CreatedAt,
     DateTime UpdatedAt);

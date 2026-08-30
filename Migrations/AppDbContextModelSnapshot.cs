@@ -32,6 +32,288 @@ namespace WarcraftArchive.Api.Migrations
                     b.ToTable("ContentUserMotives");
                 });
 
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Addon.AddonImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AddonVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CharacterExternalId")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EventCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExportedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GameBuild")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImportFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "ImportFingerprint")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "CharacterExternalId", "ImportedAt");
+
+                    b.ToTable("AddonImports");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Addon.AddonObservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AddonImportId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddonImportId");
+
+                    b.HasIndex("OwnerUserId", "EventType", "ExternalId", "ObservedAt");
+
+                    b.ToTable("AddonObservations");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.Appearance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AppearanceSetId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArmorOrWeaponType")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClassRestriction")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RaceRestriction")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Slot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SpecRestriction")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppearanceSetId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("Appearances");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceOwnership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AppearanceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCollected")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsUsable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppearanceId");
+
+                    b.HasIndex("OwnerUserId", "AppearanceId", "CharacterId", "Source")
+                        .IsUnique();
+
+                    b.ToTable("AppearanceOwnerships");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClassRestriction")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Expansion")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("AppearanceSets");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AppearanceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BossName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Difficulty")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ItemExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MountSourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppearanceId", "SourceType", "ItemExternalId", "Difficulty");
+
+                    b.ToTable("AppearanceSources");
+                });
+
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Auth.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -178,6 +460,845 @@ namespace WarcraftArchive.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Warbands");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Catalog.CatalogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AliasesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CurrentRevisionNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FallbackName")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LicenseOrPolicy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocalImageContentType")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LocalImageFetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocalImageHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocalImageStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Namespace")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValidatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SearchText");
+
+                    b.HasIndex("EntityType", "IsAvailable", "ExpiresAt");
+
+                    b.HasIndex("SourceProvider", "EntityType", "ExternalId", "Namespace", "Locale")
+                        .IsUnique();
+
+                    b.ToTable("CatalogEntries");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Catalog.CatalogEntryRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CatalogEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangedPathsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogEntryId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("CatalogEntryRevisions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GoalStepId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextResetAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ResetFrequency")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoalStepId", "Status", "NextResetAt");
+
+                    b.ToTable("Activities");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.ActivityCompletion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UndoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("OwnerUserId", "ActivityId", "CompletedAt");
+
+                    b.ToTable("ActivityCompletions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Goal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterGroupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PreferredCharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ScopeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "IsArchived", "Priority");
+
+                    b.ToTable("Goals");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.GoalStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CompletionMode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GoalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ResetRuleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResetRuleId");
+
+                    b.HasIndex("GoalId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("GoalSteps");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Requirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GoalStepId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GroupKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsSatisfied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoalStepId", "GroupKey");
+
+                    b.ToTable("Requirements");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.ResetRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeSpan>("ResetTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResetWeekday")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ResetRules");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HubType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResourceAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("OwnerUserId", "CharacterId", "HubType")
+                        .IsUnique();
+
+                    b.ToTable("CharacterHubs");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubAdvancement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterHubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsUnlocked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterHubId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("HubAdvancements");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubBuilding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BuildingType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterHubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterHubId", "BuildingType")
+                        .IsUnique();
+
+                    b.ToTable("HubBuildings");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubChampion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterHubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterHubId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("HubChampions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubMission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AvailableAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterHubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletesAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterHubId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("HubMissions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubWorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterHubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletesAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrderType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterHubId", "OrderType")
+                        .IsUnique();
+
+                    b.ToTable("HubWorkOrders");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AccessTokenExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccessTokenProtected")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BattleNetAccountId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BattleTag")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GrantedScopes")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RefreshTokenProtected")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("BattleNetAccountId", "Region")
+                        .IsUnique();
+
+                    b.ToTable("BattleNetConnections");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetOAuthState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeVerifierProtected")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RedirectUri")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ExpiresAt");
+
+                    b.ToTable("BattleNetOAuthStates");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.ExternalIdentity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClassName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Faction")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Level")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RaceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RealmSlug")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("WowAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId")
+                        .IsUnique();
+
+                    b.HasIndex("WowAccountId");
+
+                    b.HasIndex("ConnectionId", "EntityType", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("ExternalIdentities");
                 });
 
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.HouseholdAccessToken", b =>
@@ -344,6 +1465,1146 @@ namespace WarcraftArchive.Api.Migrations
                     b.ToTable("HouseholdRefreshTokens");
                 });
 
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.WowAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("WowAccounts");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.Attempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MountSourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MountSourceId");
+
+                    b.HasIndex("OwnerUserId", "MountSourceId", "AttemptedAt");
+
+                    b.ToTable("Attempts");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.Mount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CatalogEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("Mounts");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountCollectionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsOwned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("OwnerUserId", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("MountCollectionRecords");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountOwnership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsOwned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("MountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MountId");
+
+                    b.HasIndex("OwnerUserId", "MountId", "CharacterId", "Source")
+                        .IsUnique();
+
+                    b.ToTable("MountOwnerships");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsSatisfied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MountSourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MountSourceId");
+
+                    b.ToTable("MountRequirements");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("DropRate")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("DropRateType")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LicenseOrPolicy")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextResetAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReputationTrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResetFrequency")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MountId", "ExternalId");
+
+                    b.ToTable("MountSources");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.Faction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceProvider", "ExternalId", "Locale")
+                        .IsUnique();
+
+                    b.ToTable("Factions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CurrentLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CurrentPoints")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ObservedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ReputationTrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReputationTrackId", "ObservedAt");
+
+                    b.ToTable("ReputationProgress");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationReward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsClaimed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ReputationTrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RequiredLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RewardType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReputationTrackId", "RequiredLevel");
+
+                    b.ToTable("ReputationRewards");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LimitPerDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LimitPerWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MinimumLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextResetAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ReputationTrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReputationTrackId", "Type", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ReputationSources");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CurrentLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CurrentPoints")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("FactionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsTracked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParagonThreshold")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProgressType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScopeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TargetLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TargetPoints")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FactionId");
+
+                    b.HasIndex("OwnerUserId", "FactionId", "ScopeType", "CharacterId")
+                        .IsUnique();
+
+                    b.ToTable("ReputationTracks");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.MediaAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ETag")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MediaBlobId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SourceRecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("MediaBlobId");
+
+                    b.HasIndex("SourceRecordId", "SourceUrl")
+                        .IsUnique();
+
+                    b.ToTable("MediaAssets");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.MediaBlob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash")
+                        .IsUnique();
+
+                    b.ToTable("MediaBlobs");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.OwnerDataExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt");
+
+                    b.ToTable("OwnerDataExports");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CurrentRevisionNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ETag")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GameBuild")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LicenseOrPolicy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Namespace")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceEntityId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceEntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValidatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "SourceProvider", "SourceEntityType");
+
+                    b.HasIndex("SourceProvider", "SourceEntityType", "ExpiresAt");
+
+                    b.HasIndex("OwnerUserId", "SourceProvider", "SyncType", "TargetKey");
+
+                    b.HasIndex("ScopeKey", "SourceProvider", "SyncType", "TargetKey", "SourceEntityType", "SourceEntityId", "Namespace", "Locale")
+                        .IsUnique();
+
+                    b.ToTable("SourceRecords");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecordRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangedPathsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SourceRecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SyncRunId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyncRunId");
+
+                    b.HasIndex("SourceRecordId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("SourceRecordRevisions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncCursor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("AutoRefreshEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CursorValue")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ETag")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextRefreshAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityType")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "SourceProvider");
+
+                    b.HasIndex("ScopeKey", "SourceProvider", "SyncType", "TargetKey")
+                        .IsUnique();
+
+                    b.ToTable("SyncCursors");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CancellationRequestedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FailureKind")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ItemsCreated")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ItemsRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ItemsSkipped")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ItemsUpdated")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastHeartbeatAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProgressCompleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProgressTotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProviderScenario")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RetryAfterAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityType")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "StartedAt");
+
+                    b.HasIndex("SourceProvider", "SyncType", "StartedAt");
+
+                    b.HasIndex("ScopeKey", "SourceProvider", "SyncType", "TargetKey")
+                        .IsUnique()
+                        .HasFilter("\"Status\" IN ('queued', 'running')");
+
+                    b.ToTable("SyncRuns");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IntervalMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastRunAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LeadMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("NextRunAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceProvider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetEntityType")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Enabled", "NextRunAt");
+
+                    b.HasIndex("OwnerUserId", "SourceProvider", "SyncType", "TargetKey")
+                        .IsUnique();
+
+                    b.ToTable("SyncSchedules");
+                });
+
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", b =>
                 {
                     b.Property<Guid>("Id")
@@ -361,6 +2622,28 @@ namespace WarcraftArchive.Api.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ImageFetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageSource")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsExternal")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("Level")
                         .HasColumnType("INTEGER");
@@ -500,6 +2783,50 @@ namespace WarcraftArchive.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Addon.AddonObservation", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Addon.AddonImport", "AddonImport")
+                        .WithMany("Observations")
+                        .HasForeignKey("AddonImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AddonImport");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.Appearance", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceSet", "AppearanceSet")
+                        .WithMany("Appearances")
+                        .HasForeignKey("AppearanceSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppearanceSet");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceOwnership", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Appearance.Appearance", "Appearance")
+                        .WithMany("Ownerships")
+                        .HasForeignKey("AppearanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appearance");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceSource", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Appearance.Appearance", "Appearance")
+                        .WithMany("Sources")
+                        .HasForeignKey("AppearanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appearance");
+                });
+
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Auth.RefreshToken", b =>
                 {
                     b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "User")
@@ -531,6 +2858,170 @@ namespace WarcraftArchive.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Catalog.CatalogEntryRevision", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Catalog.CatalogEntry", "CatalogEntry")
+                        .WithMany()
+                        .HasForeignKey("CatalogEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CatalogEntry");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Activity", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Goals.GoalStep", "GoalStep")
+                        .WithMany("Activities")
+                        .HasForeignKey("GoalStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GoalStep");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.ActivityCompletion", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Goals.Activity", "Activity")
+                        .WithMany("Completions")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.GoalStep", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Goals.Goal", "Goal")
+                        .WithMany("Steps")
+                        .HasForeignKey("GoalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Goals.ResetRule", "ResetRule")
+                        .WithMany()
+                        .HasForeignKey("ResetRuleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Goal");
+
+                    b.Navigation("ResetRule");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Requirement", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Goals.GoalStep", "GoalStep")
+                        .WithMany("Requirements")
+                        .HasForeignKey("GoalStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GoalStep");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubAdvancement", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", "CharacterHub")
+                        .WithMany("Advancements")
+                        .HasForeignKey("CharacterHubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CharacterHub");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubBuilding", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", "CharacterHub")
+                        .WithMany("Buildings")
+                        .HasForeignKey("CharacterHubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CharacterHub");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubChampion", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", "CharacterHub")
+                        .WithMany("Champions")
+                        .HasForeignKey("CharacterHubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CharacterHub");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubMission", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", "CharacterHub")
+                        .WithMany("Missions")
+                        .HasForeignKey("CharacterHubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CharacterHub");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.HubWorkOrder", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", "CharacterHub")
+                        .WithMany("WorkOrders")
+                        .HasForeignKey("CharacterHubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CharacterHub");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetConnection", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "User")
+                        .WithMany("BattleNetConnections")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.ExternalIdentity", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", "Character")
+                        .WithOne()
+                        .HasForeignKey("WarcraftArchive.Api.Domain.Entities.Integrations.ExternalIdentity", "CharacterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetConnection", "Connection")
+                        .WithMany("ExternalIdentities")
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Integrations.WowAccount", "WowAccount")
+                        .WithMany("ExternalIdentities")
+                        .HasForeignKey("WowAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Connection");
+
+                    b.Navigation("WowAccount");
                 });
 
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.HouseholdAccessToken", b =>
@@ -575,6 +3066,194 @@ namespace WarcraftArchive.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Connection");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.WowAccount", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetConnection", "Connection")
+                        .WithMany("WowAccounts")
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Connection");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.Attempt", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Mounts.MountSource", "MountSource")
+                        .WithMany("Attempts")
+                        .HasForeignKey("MountSourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MountSource");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountOwnership", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Mounts.Mount", "Mount")
+                        .WithMany("Ownerships")
+                        .HasForeignKey("MountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mount");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountRequirement", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Mounts.MountSource", "MountSource")
+                        .WithMany("Requirements")
+                        .HasForeignKey("MountSourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MountSource");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountSource", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Mounts.Mount", "Mount")
+                        .WithMany("Sources")
+                        .HasForeignKey("MountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mount");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationProgress", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", "ReputationTrack")
+                        .WithMany("Progress")
+                        .HasForeignKey("ReputationTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReputationTrack");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationReward", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", "ReputationTrack")
+                        .WithMany("Rewards")
+                        .HasForeignKey("ReputationTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReputationTrack");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationSource", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", "ReputationTrack")
+                        .WithMany("Sources")
+                        .HasForeignKey("ReputationTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReputationTrack");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Reputation.Faction", "Faction")
+                        .WithMany("Tracks")
+                        .HasForeignKey("FactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Faction");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.MediaAsset", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Sync.MediaBlob", "MediaBlob")
+                        .WithMany("Assets")
+                        .HasForeignKey("MediaBlobId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecord", "SourceRecord")
+                        .WithMany("MediaAssets")
+                        .HasForeignKey("SourceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MediaBlob");
+
+                    b.Navigation("SourceRecord");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.OwnerDataExport", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "OwnerUser")
+                        .WithMany("OwnerDataExports")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecord", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "OwnerUser")
+                        .WithMany("SourceRecords")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecordRevision", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecord", "SourceRecord")
+                        .WithMany("Revisions")
+                        .HasForeignKey("SourceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Sync.SyncRun", "SyncRun")
+                        .WithMany("SourceRecordRevisions")
+                        .HasForeignKey("SyncRunId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("SourceRecord");
+
+                    b.Navigation("SyncRun");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncCursor", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "OwnerUser")
+                        .WithMany("SyncCursors")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncRun", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", "OwnerUser")
+                        .WithMany("SyncRuns")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncSchedule", b =>
+                {
+                    b.HasOne("WarcraftArchive.Api.Domain.Entities.Auth.User", null)
+                        .WithMany("SyncSchedules")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", b =>
@@ -623,11 +3302,40 @@ namespace WarcraftArchive.Api.Migrations
                     b.Navigation("Content");
                 });
 
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Addon.AddonImport", b =>
+                {
+                    b.Navigation("Observations");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.Appearance", b =>
+                {
+                    b.Navigation("Ownerships");
+
+                    b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Appearance.AppearanceSet", b =>
+                {
+                    b.Navigation("Appearances");
+                });
+
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Auth.User", b =>
                 {
+                    b.Navigation("BattleNetConnections");
+
                     b.Navigation("HouseholdConnections");
 
+                    b.Navigation("OwnerDataExports");
+
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("SourceRecords");
+
+                    b.Navigation("SyncCursors");
+
+                    b.Navigation("SyncRuns");
+
+                    b.Navigation("SyncSchedules");
 
                     b.Navigation("UserMotives");
 
@@ -639,6 +3347,43 @@ namespace WarcraftArchive.Api.Migrations
                     b.Navigation("Characters");
                 });
 
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Activity", b =>
+                {
+                    b.Navigation("Completions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.Goal", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Goals.GoalStep", b =>
+                {
+                    b.Navigation("Activities");
+
+                    b.Navigation("Requirements");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Hubs.CharacterHub", b =>
+                {
+                    b.Navigation("Advancements");
+
+                    b.Navigation("Buildings");
+
+                    b.Navigation("Champions");
+
+                    b.Navigation("Missions");
+
+                    b.Navigation("WorkOrders");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.BattleNetConnection", b =>
+                {
+                    b.Navigation("ExternalIdentities");
+
+                    b.Navigation("WowAccounts");
+                });
+
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.HouseholdConnection", b =>
                 {
                     b.Navigation("AccessTokens");
@@ -646,6 +3391,56 @@ namespace WarcraftArchive.Api.Migrations
                     b.Navigation("AuthorizationCodes");
 
                     b.Navigation("RefreshTokens");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.WowAccount", b =>
+                {
+                    b.Navigation("ExternalIdentities");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.Mount", b =>
+                {
+                    b.Navigation("Ownerships");
+
+                    b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Mounts.MountSource", b =>
+                {
+                    b.Navigation("Attempts");
+
+                    b.Navigation("Requirements");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.Faction", b =>
+                {
+                    b.Navigation("Tracks");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Reputation.ReputationTrack", b =>
+                {
+                    b.Navigation("Progress");
+
+                    b.Navigation("Rewards");
+
+                    b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.MediaBlob", b =>
+                {
+                    b.Navigation("Assets");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SourceRecord", b =>
+                {
+                    b.Navigation("MediaAssets");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Sync.SyncRun", b =>
+                {
+                    b.Navigation("SourceRecordRevisions");
                 });
 
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", b =>

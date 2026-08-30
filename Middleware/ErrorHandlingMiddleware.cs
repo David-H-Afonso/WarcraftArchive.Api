@@ -32,30 +32,25 @@ public class ErrorHandlingMiddleware
     private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         context.Response.ContentType = "application/json";
-        var (statusCode, message, details) = exception switch
+        var (statusCode, message) = exception switch
         {
             DbUpdateException { InnerException: SqliteException sqEx } => sqEx.SqliteErrorCode == 19
-                ? ((int)HttpStatusCode.Conflict, "Conflict: duplicate or constraint violation", sqEx.Message)
-                : ((int)HttpStatusCode.BadRequest, "Database error", sqEx.Message),
+                ? ((int)HttpStatusCode.Conflict, "Conflict: duplicate or constraint violation")
+                : ((int)HttpStatusCode.BadRequest, "Database error"),
             DbUpdateException dbEx =>
-                ((int)HttpStatusCode.BadRequest, "Error saving data", dbEx.InnerException?.Message ?? dbEx.Message),
+                ((int)HttpStatusCode.BadRequest, "Error saving data"),
             ArgumentException argEx =>
-                ((int)HttpStatusCode.BadRequest, "Invalid data", argEx.Message),
+                ((int)HttpStatusCode.BadRequest, "Invalid data"),
             UnauthorizedAccessException uaEx =>
-                ((int)HttpStatusCode.Forbidden, "Access denied", uaEx.Message),
+                ((int)HttpStatusCode.Forbidden, "Access denied"),
             KeyNotFoundException knfEx =>
-                ((int)HttpStatusCode.NotFound, "Resource not found", knfEx.Message),
+                ((int)HttpStatusCode.NotFound, "Resource not found"),
             _ =>
-                ((int)HttpStatusCode.InternalServerError, "An unexpected error occurred", (string?)null),
+                ((int)HttpStatusCode.InternalServerError, "An unexpected error occurred"),
         };
 
         context.Response.StatusCode = statusCode;
-        var payload = JsonSerializer.Serialize(
-            new { statusCode, message, details },
-            new JsonSerializerOptions
-            {
-                DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-            });
+        var payload = JsonSerializer.Serialize(new { statusCode, message });
         await context.Response.WriteAsync(payload);
     }
 }

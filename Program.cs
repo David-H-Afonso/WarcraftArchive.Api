@@ -6,14 +6,24 @@ using WarcraftArchive.Api.Common;
 using WarcraftArchive.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+    builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
+}
 builder.LoadEnvironmentFile();
 builder.ApplyEnvironmentOverrides();
 builder.Services.BindConfigurationSections(builder.Configuration);
+builder.Services.AddBattleNetProtection(builder.Configuration);
 builder.Services.AddWarcraftArchiveDatabase(builder.Configuration);
 builder.Services.AddWarcraftArchiveAuth(builder.Configuration, builder.Environment);
 builder.Services.AddWarcraftArchiveCors(builder.Configuration, builder.Environment);
 builder.Services.AddWarcraftArchiveSwagger();
 builder.Services.AddWarcraftArchiveServices();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddBattleNetDevelopmentProbe();
+}
 
 var app = builder.Build();
 
@@ -40,6 +50,15 @@ using (var scope = app.Services.CreateScope())
             scope.ServiceProvider.GetRequiredService<ILogger<DatabaseStartupHelper>>()
                 .LogWarning("CsvImport: no admin user found — skipping CSV import.");
     }
+
+    var goalService = scope.ServiceProvider.GetRequiredService<WarcraftArchive.Api.Application.Interfaces.IGoalService>();
+    var activeUserIds = await helper.Context.Users.AsNoTracking()
+        .Where(user => user.IsActive)
+        .Select(user => user.Id)
+        .ToListAsync();
+    foreach (var userId in activeUserIds)
+        await goalService.GetTodayAsync(userId);
+
 }
 
 app.UseSwagger();
@@ -50,6 +69,14 @@ app.UseSwaggerUI(c =>
 });
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
 if (app.Environment.IsDevelopment())
     app.UseCors("AllowAll");
 else
@@ -89,6 +116,20 @@ app.MapUserMotiveEndpoints();
 app.MapDataEndpoints();
 app.MapResetEndpoints();
 app.MapHouseholdIntegrationEndpoints();
+app.MapBattleNetEndpoints();
+app.MapSyncEndpoints();
+app.MapMediaEndpoints();
+app.MapOwnerDataEndpoints();
+app.MapCatalogEndpoints();
+app.MapGoalEndpoints();
+app.MapMountEndpoints();
+app.MapReputationEndpoints();
+app.MapAddonEndpoints();
+app.MapAppearanceEndpoints();
+app.MapHubEndpoints();
+app.MapOperationsEndpoints();
+if (app.Environment.IsDevelopment())
+    app.MapBattleNetProbeEndpoints();
 
 app.Run();
 

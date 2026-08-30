@@ -1,11 +1,13 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 using WarcraftArchive.Api.Infrastructure.Persistence;
 using WarcraftArchive.Api.Application.Interfaces;
 using WarcraftArchive.Api.Application.Services;
+using WarcraftArchive.Api.Infrastructure.ExternalServices;
 
 namespace WarcraftArchive.Api.Configuration;
 
@@ -41,6 +43,48 @@ public static class ServiceCollectionExtensions
         ApplyEnvOverride(config, "JwtSettings:Audience", "JWT_AUDIENCE");
         ApplyEnvOverrideInt(config, "JwtSettings:AccessTokenMinutes", "JWT_ACCESS_TOKEN_MINUTES");
         ApplyEnvOverrideInt(config, "JwtSettings:RefreshTokenDays", "JWT_REFRESH_TOKEN_DAYS");
+        ApplyEnvOverrideInt(config, "Sync:MaxAttempts", "SYNC_MAX_ATTEMPTS");
+        ApplyEnvOverrideInt(config, "Sync:BaseRetryDelayMilliseconds", "SYNC_BASE_RETRY_DELAY_MS");
+        ApplyEnvOverrideInt(config, "Sync:LeaseMinutes", "SYNC_LEASE_MINUTES");
+        ApplyEnvOverrideInt(config, "Sync:RetentionDays", "SYNC_RETENTION_DAYS");
+        ApplyEnvOverrideInt(config, "Sync:RevalidationIntervalMinutes", "SYNC_REVALIDATION_INTERVAL_MINUTES");
+        ApplyEnvOverrideInt(config, "Sync:WorkerPollMilliseconds", "SYNC_WORKER_POLL_MS");
+        ApplyEnvOverrideInt(config, "Sync:MaintenanceIntervalMinutes", "SYNC_MAINTENANCE_INTERVAL_MINUTES");
+        ApplyEnvOverrideInt(config, "Sync:MaxDueCursorsPerPass", "SYNC_MAX_DUE_CURSORS");
+        ApplyEnvOverrideInt(config, "Sync:MediaMaxBytes", "SYNC_MEDIA_MAX_BYTES");
+        ApplyEnvOverrideInt(config, "Sync:ExportRetentionDays", "SYNC_EXPORT_RETENTION_DAYS");
+        ApplyEnvOverrideInt(config, "ProviderHttp:TimeoutSeconds", "PROVIDER_HTTP_TIMEOUT_SECONDS");
+        ApplyEnvOverrideInt(config, "ProviderHttp:MaxAttempts", "PROVIDER_HTTP_MAX_ATTEMPTS");
+        ApplyEnvOverrideInt(config, "ProviderHttp:BaseRetryDelayMilliseconds", "PROVIDER_HTTP_BASE_RETRY_DELAY_MS");
+        ApplyEnvOverrideInt(config, "ProviderHttp:MaxInlineRetryDelaySeconds", "PROVIDER_HTTP_MAX_INLINE_RETRY_DELAY_SECONDS");
+        ApplyEnvOverrideInt(config, "ProviderHttp:MaxResponseBytes", "PROVIDER_HTTP_MAX_RESPONSE_BYTES");
+        ApplyEnvOverride(config, "MediaStorage:RootPath", "MEDIA_STORAGE_ROOT");
+        ApplyEnvOverrideInt(config, "MediaStorage:MaxBytes", "MEDIA_STORAGE_MAX_BYTES");
+        ApplyEnvOverride(config, "BattleNet:ClientId", "BATTLENET_CLIENT_ID");
+        ApplyEnvOverride(config, "BattleNet:ClientSecret", "BATTLENET_CLIENT_SECRET");
+        ApplyEnvOverride(config, "BattleNet:RedirectUri", "BATTLENET_REDIRECT_URI");
+        ApplyEnvOverrideList(config, "BattleNet:RedirectUris", "BATTLENET_REDIRECT_URIS");
+        ApplyEnvOverride(config, "BattleNet:ProbeRedirectUri", "BATTLENET_PROBE_REDIRECT_URI");
+        ApplyEnvOverride(config, "BattleNet:Region", "BATTLENET_PROFILE_REGION");
+        ApplyEnvOverride(config, "BattleNet:Locale", "BATTLENET_LOCALE");
+        ApplyEnvOverrideInt(config, "BattleNet:StateLifetimeMinutes", "BATTLENET_STATE_LIFETIME_MINUTES");
+        ApplyEnvOverride(config, "BattleNet:DataProtectionKeyPath", "BATTLENET_DATA_PROTECTION_KEY_PATH");
+        ApplyEnvOverride(config, "BattleNet:FrontendUrl", "FRONTEND_URL");
+        ApplyEnvOverride(config, "GameData:Region", "GAME_DATA_REGION");
+        ApplyEnvOverride(config, "GameData:PrimaryLocale", "GAME_DATA_PRIMARY_LOCALE");
+        ApplyEnvOverride(config, "GameData:FallbackLocale", "GAME_DATA_FALLBACK_LOCALE");
+        ApplyEnvOverrideInt(config, "GameData:ClientTokenSkewSeconds", "GAME_DATA_TOKEN_SKEW_SECONDS");
+        ApplyEnvOverrideInt(config, "GameData:MaxPagesPerSync", "GAME_DATA_MAX_PAGES_PER_SYNC");
+        ApplyEnvOverrideInt(config, "GameData:PageSize", "GAME_DATA_PAGE_SIZE");
+        ApplyEnvOverrideInt(config, "GameData:RetentionDays", "GAME_DATA_RETENTION_DAYS");
+        ApplyEnvOverrideInt(config, "GameData:MaxResponseBytes", "GAME_DATA_MAX_RESPONSE_BYTES");
+        ApplyEnvOverride(config, "Goals:DefaultTimeZoneId", "GOALS_DEFAULT_TIME_ZONE_ID");
+        ApplyEnvOverride(config, "Operations:BackupDirectory", "OPERATIONS_BACKUP_DIRECTORY");
+        ApplyEnvOverrideInt(config, "Operations:BackupRetentionCount", "OPERATIONS_BACKUP_RETENTION_COUNT");
+        ApplyEnvOverrideInt(config, "Operations:BackupIntervalHours", "OPERATIONS_BACKUP_INTERVAL_HOURS");
+        ApplyEnvOverrideInt(config, "Addon:MaxPayloadBytes", "ADDON_MAX_PAYLOAD_BYTES");
+        ApplyEnvOverrideInt(config, "Addon:MaxObservations", "ADDON_MAX_OBSERVATIONS");
+        ApplyEnvOverrideInt(config, "Addon:MaxGameBuild", "ADDON_MAX_GAME_BUILD");
         ApplyEnvOverride(config, "HouseholdIntegration:ClientId", "HOUSEHOLD_CLIENT_ID");
         ApplyEnvOverrideInt(config, "HouseholdIntegration:AccessTokenMinutes", "HOUSEHOLD_ACCESS_TOKEN_MINUTES");
         ApplyEnvOverrideInt(config, "HouseholdIntegration:RefreshTokenDays", "HOUSEHOLD_REFRESH_TOKEN_DAYS");
@@ -75,6 +119,14 @@ public static class ServiceCollectionExtensions
         services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
         services.Configure<SeedSettings>(configuration.GetSection(SeedSettings.SectionName));
         services.Configure<HouseholdIntegrationSettings>(configuration.GetSection(HouseholdIntegrationSettings.SectionName));
+        services.Configure<BattleNetSettings>(configuration.GetSection(BattleNetSettings.SectionName));
+        services.Configure<GameDataSettings>(configuration.GetSection(GameDataSettings.SectionName));
+        services.Configure<GoalSettings>(configuration.GetSection(GoalSettings.SectionName));
+        services.Configure<AddonSettings>(configuration.GetSection(AddonSettings.SectionName));
+        services.Configure<OperationsSettings>(configuration.GetSection(OperationsSettings.SectionName));
+        services.Configure<SyncSettings>(configuration.GetSection(SyncSettings.SectionName));
+        services.Configure<ProviderHttpSettings>(configuration.GetSection(ProviderHttpSettings.SectionName));
+        services.Configure<MediaStorageSettings>(configuration.GetSection(MediaStorageSettings.SectionName));
         return services;
     }
 
@@ -237,6 +289,32 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IResetService, ResetService>();
         services.AddScoped<IHouseholdIntegrationService, HouseholdIntegrationService>();
+        services.AddScoped<IBattleNetService, BattleNetService>();
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IGoalService, GoalService>();
+        services.AddScoped<IMountService, MountService>();
+        services.AddScoped<IReputationService, ReputationService>();
+        services.AddScoped<IHubService, HubService>();
+        services.AddScoped<IOperationsService, OperationsService>();
+        services.AddScoped<IAddonImportService, AddonImportService>();
+        services.AddScoped<IAppearanceService, AppearanceService>();
+        services.AddScoped<ISyncService, SyncService>();
+        services.AddScoped<ISyncMaintenanceService, SyncMaintenanceService>();
+        services.AddScoped<IMediaService, MediaService>();
+        services.AddScoped<IUserDataExportService, UserDataExportService>();
+        services.AddSingleton<IMediaStorage, Infrastructure.Storage.FileSystemMediaStorage>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddHttpClient("provider", client =>
+        {
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WarcraftArchive-ProviderClient/1.0");
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+        });
+        services.AddSingleton<IProviderHttpClient, ProviderHttpClient>();
+        services.AddHostedService<Infrastructure.Sync.SyncBackgroundService>();
+        services.AddHostedService<Infrastructure.Operations.OperationsBackgroundService>();
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -257,9 +335,56 @@ public static class ServiceCollectionExtensions
                     PermitLimit = 30,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
+                 }));
+            options.AddPolicy("battlenet-connect", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
                 }));
         });
         services.AddHttpContextAccessor();
+        return services;
+    }
+
+    public static IServiceCollection AddBattleNetProtection(this IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = configuration.GetSection(BattleNetSettings.SectionName).Get<BattleNetSettings>() ?? new();
+        var keyPath = Path.GetFullPath(settings.DataProtectionKeyPath);
+        Directory.CreateDirectory(keyPath);
+        services.AddDataProtection()
+            .SetApplicationName("WarcraftArchive")
+            .PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+        services.AddHttpClient("battlenet", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WarcraftArchive-BattleNet/1.0");
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+        });
+        services.AddSingleton<IBlizzardGameDataClient, BlizzardGameDataClient>();
+        return services;
+    }
+
+    public static IServiceCollection AddBattleNetDevelopmentProbe(this IServiceCollection services)
+    {
+        services.AddSingleton<BattleNetProbeStateStore>();
+        services.AddHttpClient<IBattleNetProbeService, BattleNetProbeService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WarcraftArchive-Development-Probe/1.0");
+        });
+        return services;
+    }
+
+    public static IServiceCollection AddSyncDevelopmentProvider(this IServiceCollection services)
+    {
+        services.AddSingleton<ISyncProvider, FixtureSyncProvider>();
         return services;
     }
 

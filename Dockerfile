@@ -18,7 +18,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
 # Create directories for data persistence
-RUN mkdir -p /data
+RUN mkdir -p /data /data/keys/battlenet /data/storage /data/backups
 
 # Copy published app
 COPY --from=build /app/publish .
@@ -28,6 +28,8 @@ ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV ASPNETCORE_ALLOWEDHOSTS=*
 ENV DatabaseSettings__DatabasePath=/data/warcraftarchive.db
+ENV BattleNet__DataProtectionKeyPath=/data/keys/battlenet
+ENV MediaStorage__RootPath=/data/storage
 
 # Configure volume for data persistence
 VOLUME ["/data"]

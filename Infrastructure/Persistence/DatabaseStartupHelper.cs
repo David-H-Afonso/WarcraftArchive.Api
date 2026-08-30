@@ -86,7 +86,8 @@ public class DatabaseStartupHelper
             await cmd.ExecuteNonQueryAsync();
         }
 
-        _logger.LogInformation("Schema consolidation complete – database is now on migration 20260226000000_InitialCreate.");
+        _logger.LogInformation("Schema consolidation complete – applying migrations added after the consolidated baseline.");
+        await Context.Database.MigrateAsync();
     }
 
     public async Task<User?> SeedAdminAsync(SeedSettings settings)
