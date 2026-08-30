@@ -1,4 +1,5 @@
 using WarcraftArchive.Api.Domain.Entities.Auth;
+using WarcraftArchive.Api.Domain.Entities.Integrations;
 
 namespace WarcraftArchive.Api.Domain.Entities.Warcraft;
 
@@ -31,4 +32,5 @@ public class Character
     public User? OwnerUser { get; set; }
     public Warband? Warband { get; set; }
     public ICollection<Tracking> Trackings { get; set; } = [];
+    public ExternalIdentity? ExternalIdentity { get; set; }
 }

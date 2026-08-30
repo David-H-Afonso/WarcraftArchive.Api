@@ -18,6 +18,8 @@ public sealed record BattleNetConnectionResponse(
     DateTime? LastSyncedAt,
     DateTime? LastErrorAt,
     string? LastErrorCode,
+    IReadOnlyList<string> SelectedRealms,
+    IReadOnlyList<string> AvailableRealms,
     IReadOnlyList<BattleNetWowAccountResponse> Accounts);
 
 public sealed record BattleNetWowAccountResponse(
@@ -43,4 +45,9 @@ public sealed record BattleNetCharacterResponse(
 public sealed record BattleNetOperationResponse(
     bool Succeeded,
     string? Error,
-    BattleNetConnectionResponse? Connection = null);
+    BattleNetConnectionResponse? Connection = null,
+    BattleNetRosterSyncSummary? Summary = null);
+
+public sealed record BattleNetRosterSyncSummary(int RemovedCharacters, int BlockedCharacters, IReadOnlyList<string> BlockedCharacterNames);
+
+public sealed record BattleNetRealmsRequest(IReadOnlyList<string>? Realms);

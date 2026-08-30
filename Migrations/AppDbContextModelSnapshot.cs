@@ -1154,6 +1154,10 @@ namespace WarcraftArchive.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SelectedRealmsJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -3002,7 +3006,7 @@ namespace WarcraftArchive.Api.Migrations
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Integrations.ExternalIdentity", b =>
                 {
                     b.HasOne("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", "Character")
-                        .WithOne()
+                        .WithOne("ExternalIdentity")
                         .HasForeignKey("WarcraftArchive.Api.Domain.Entities.Integrations.ExternalIdentity", "CharacterId")
                         .OnDelete(DeleteBehavior.SetNull);
 
@@ -3445,6 +3449,8 @@ namespace WarcraftArchive.Api.Migrations
 
             modelBuilder.Entity("WarcraftArchive.Api.Domain.Entities.Warcraft.Character", b =>
                 {
+                    b.Navigation("ExternalIdentity");
+
                     b.Navigation("Trackings");
                 });
 

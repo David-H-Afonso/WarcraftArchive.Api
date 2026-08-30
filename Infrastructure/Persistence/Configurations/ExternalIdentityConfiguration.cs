@@ -29,7 +29,7 @@ public sealed class ExternalIdentityConfiguration : IEntityTypeConfiguration<Ext
             .HasForeignKey(identity => identity.WowAccountId)
             .OnDelete(DeleteBehavior.SetNull);
         entity.HasOne(identity => identity.Character)
-            .WithOne()
+            .WithOne(character => character.ExternalIdentity)
             .HasForeignKey<ExternalIdentity>(identity => identity.CharacterId)
             .OnDelete(DeleteBehavior.SetNull);
     }

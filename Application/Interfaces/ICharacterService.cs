@@ -9,6 +9,7 @@ public interface ICharacterService
     Task<CharacterImageDescriptor?> GetImageAsync(Guid id, Guid ownerUserId);
     Task<CharacterDto?> CreateAsync(Guid ownerUserId, CreateCharacterRequest request);
     Task<CharacterDto?> UpdateAsync(Guid id, Guid ownerUserId, UpdateCharacterRequest request);
+    Task<CharacterMergeResponse?> MergeAsync(Guid ownerUserId, MergeCharactersRequest request, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid id, Guid ownerUserId);
 }
 

@@ -17,6 +17,16 @@ public static class CharacterEndpoints
             return Results.Ok(await service.GetAllAsync(userId.Value));
         }).WithName("GetCharacters").WithSummary("List characters for the current user");
 
+        group.MapPost("/merge", async (MergeCharactersRequest request, ICharacterService service, HttpContext ctx, CancellationToken cancellationToken) =>
+        {
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var result = await service.MergeAsync(userId.Value, request, cancellationToken);
+            return result == null
+                ? Results.Conflict(new { error = "characters_cannot_be_merged", message = "Resolve conflicting progress before merging these characters." })
+                : Results.Ok(result);
+        }).WithName("MergeCharacters").WithSummary("Merge one owner-scoped character into another without losing progress");
+
         group.MapGet("/{id:guid}", async (Guid id, ICharacterService service, HttpContext ctx) =>
         {
             var userId = ctx.GetUserId();

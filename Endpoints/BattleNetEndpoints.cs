@@ -1,6 +1,7 @@
 using WarcraftArchive.Api.Application.Interfaces;
 using WarcraftArchive.Api.Common;
 using WarcraftArchive.Api.Configuration;
+using WarcraftArchive.Api.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace WarcraftArchive.Api.Endpoints;
@@ -75,6 +76,18 @@ public static class BattleNetEndpoints
             return Results.Json(result, statusCode: StatusCodes.Status503ServiceUnavailable);
         }).RequireRateLimiting("battlenet-connect")
         .WithName("SyncBattleNetRoster").WithSummary("Refresh the local roster without blocking local data");
+
+        group.MapPut("/connection/realms", async (
+            BattleNetRealmsRequest request,
+            IBattleNetService service,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = context.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var result = await service.SetSelectedRealmsAsync(userId.Value, request.Realms, cancellationToken);
+            return result == null ? Results.NotFound() : Results.Ok(result);
+        }).WithName("SetBattleNetRealms").WithSummary("Choose which Battle.net realms are kept during roster refresh");
 
         group.MapDelete("/connection", async (
             IBattleNetService service,

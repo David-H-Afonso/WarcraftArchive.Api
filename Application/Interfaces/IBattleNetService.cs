@@ -22,6 +22,11 @@ public interface IBattleNetService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<BattleNetConnectionResponse?> SetSelectedRealmsAsync(
+        Guid userId,
+        IReadOnlyList<string>? realms,
+        CancellationToken cancellationToken = default);
+
     Task<bool> DisconnectAsync(
         Guid userId,
         CancellationToken cancellationToken = default);

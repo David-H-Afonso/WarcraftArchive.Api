@@ -17,6 +17,10 @@ public record UpdateCharacterRequest(
     string? Covenant,
     Guid? WarbandId);
 
+public record MergeCharactersRequest(Guid SourceCharacterId, Guid TargetCharacterId);
+
+public record CharacterMergeResponse(Guid KeptCharacterId, Guid RemovedCharacterId, int TrackingsMoved, int ActivitiesMoved, int ReferencesMoved);
+
 public record CharacterDto(
     Guid Id,
     string Name,
@@ -31,5 +35,8 @@ public record CharacterDto(
     string? OwnerUserName,
     string? ImageUrl,
     string? ImageSource,
+    string? RealmSlug,
+    string? ExternalAccountId,
+    bool IsExternal,
     DateTime CreatedAt,
     DateTime UpdatedAt);

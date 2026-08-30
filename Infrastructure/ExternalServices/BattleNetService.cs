@@ -229,6 +229,7 @@ public sealed class BattleNetService : IBattleNetService
 
             JsonDocument profile;
             JsonDocument mountCollection;
+            BattleNetRosterSyncSummary realmSummary;
             try
             {
                 profile = await GetJsonAsync(
@@ -251,6 +252,7 @@ public sealed class BattleNetService : IBattleNetService
             await UpsertRosterAsync(connection, profile.RootElement, accessToken, cancellationToken);
             await ReconcileManualCharacterLinksAsync(connection, cancellationToken);
             await RemoveStaleExternalCharactersAsync(connection, cancellationToken);
+            realmSummary = await ReconcileSelectedRealmsAsync(connection, cancellationToken);
             await _mountService.ApplyCollectionAsync(
                 userId,
                  GetCollectionIds(mountCollection.RootElement, "mounts"),
@@ -262,7 +264,7 @@ public sealed class BattleNetService : IBattleNetService
             connection.LastErrorCode = null;
             connection.UpdatedAt = UtcNow();
             await _context.SaveChangesAsync(cancellationToken);
-            return new(true, null, ToResponse(connection));
+            return new(true, null, ToResponse(connection), realmSummary);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -305,6 +307,31 @@ public sealed class BattleNetService : IBattleNetService
             await _context.SaveChangesAsync(cancellationToken);
             return new(false, connection.LastErrorCode, ToResponse(connection));
         }
+    }
+
+    public async Task<BattleNetConnectionResponse?> SetSelectedRealmsAsync(
+        Guid userId,
+        IReadOnlyList<string>? realms,
+        CancellationToken cancellationToken = default)
+    {
+        var connection = await _context.BattleNetConnections
+            .Include(candidate => candidate.ExternalIdentities)
+            .Include(candidate => candidate.WowAccounts)
+                .ThenInclude(account => account.ExternalIdentities)
+            .FirstOrDefaultAsync(candidate => candidate.UserId == userId, cancellationToken);
+        if (connection == null) return null;
+
+        var normalized = realms?
+            .Where(realm => !string.IsNullOrWhiteSpace(realm))
+            .Select(NormalizeRealm)
+            .Where(realm => realm.Length <= 200)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(realm => realm, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        connection.SelectedRealmsJson = normalized == null ? null : JsonSerializer.Serialize(normalized);
+        connection.UpdatedAt = UtcNow();
+        await _context.SaveChangesAsync(cancellationToken);
+        return ToResponse(connection);
     }
 
     public async Task<bool> DisconnectAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -486,6 +513,7 @@ public sealed class BattleNetService : IBattleNetService
 
         var now = UtcNow();
         var expiresAt = now.AddDays(30);
+        var selectedRealms = ReadSelectedRealms(connection.SelectedRealmsJson);
         var seenAccounts = new HashSet<string>(StringComparer.Ordinal);
         var seenIdentities = new HashSet<string>(StringComparer.Ordinal);
         foreach (var accountElement in accounts.EnumerateArray())
@@ -504,7 +532,6 @@ public sealed class BattleNetService : IBattleNetService
                     CreatedAt = now,
                 };
                 _context.WowAccounts.Add(account);
-                connection.WowAccounts.Add(account);
             }
             account.Status = ActiveStatus;
             account.LastSeenAt = now;
@@ -531,7 +558,6 @@ public sealed class BattleNetService : IBattleNetService
                         CreatedAt = now,
                     };
                     _context.ExternalIdentities.Add(identity);
-                    connection.ExternalIdentities.Add(identity);
                 }
                 identity.WowAccount = account;
                 identity.CanonicalUrl = canonicalUrl;
@@ -541,10 +567,18 @@ public sealed class BattleNetService : IBattleNetService
                 identity.ClassName = GetNestedString(characterElement, "playable_class", "name");
                 identity.RaceName = GetNestedString(characterElement, "playable_race", "name");
                 identity.Level = GetInt32(characterElement, "level");
+                if (identity.Status == "merged" && identity.CharacterId == null)
+                    continue;
                 identity.Status = ActiveStatus;
                 identity.LastSeenAt = now;
                 identity.ExpiresAt = expiresAt;
                 identity.UpdatedAt = now;
+
+                if (selectedRealms != null && !selectedRealms.Contains(NormalizeRealm(identity.RealmSlug)))
+                {
+                    identity.Status = "filtered";
+                    continue;
+                }
 
                 Character? character = identity.CharacterId.HasValue
                     ? await _context.Characters.FirstOrDefaultAsync(candidate => candidate.Id == identity.CharacterId.Value, cancellationToken)
@@ -765,6 +799,78 @@ public sealed class BattleNetService : IBattleNetService
         }
     }
 
+    private async Task<BattleNetRosterSyncSummary> ReconcileSelectedRealmsAsync(
+        BattleNetConnection connection,
+        CancellationToken cancellationToken)
+    {
+        var selected = ReadSelectedRealms(connection.SelectedRealmsJson);
+        if (selected == null)
+            return new(0, 0, []);
+
+        var removed = 0;
+        var blocked = new List<string>();
+        foreach (var identity in connection.ExternalIdentities
+            .Where(identity => identity.EntityType == "character"
+                && identity.CharacterId.HasValue
+                && !selected.Contains(NormalizeRealm(identity.RealmSlug)))
+            .ToList())
+        {
+            var character = await _context.Characters.FirstOrDefaultAsync(candidate =>
+                candidate.Id == identity.CharacterId && candidate.OwnerUserId == connection.UserId, cancellationToken);
+            if (character == null)
+            {
+                _context.ExternalIdentities.Remove(identity);
+                removed++;
+                continue;
+            }
+
+            if (await HasCharacterReferencesAsync(character.Id, cancellationToken))
+            {
+                blocked.Add(BuildCharacterLabel(identity));
+                identity.Status = "blocked";
+                continue;
+            }
+
+            identity.CharacterId = null;
+            identity.Status = "filtered";
+            _context.Characters.Remove(character);
+            removed++;
+        }
+
+        return new(removed, blocked.Count, blocked.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    private async Task<bool> HasCharacterReferencesAsync(Guid characterId, CancellationToken cancellationToken)
+    {
+        return await _context.Trackings.AnyAsync(tracking => tracking.CharacterId == characterId, cancellationToken)
+            || await _context.Goals.AnyAsync(goal => goal.PreferredCharacterId == characterId, cancellationToken)
+            || await _context.Activities.AnyAsync(activity => activity.CharacterId == characterId, cancellationToken)
+            || await _context.CharacterHubs.AnyAsync(hub => hub.CharacterId == characterId, cancellationToken)
+            || await _context.MountSources.AnyAsync(source => source.CharacterId == characterId, cancellationToken)
+            || await _context.Attempts.AnyAsync(attempt => attempt.CharacterId == characterId, cancellationToken)
+            || await _context.MountOwnerships.AnyAsync(ownership => ownership.CharacterId == characterId, cancellationToken)
+            || await _context.AppearanceOwnerships.AnyAsync(ownership => ownership.CharacterId == characterId, cancellationToken)
+            || await _context.ReputationTracks.AnyAsync(track => track.CharacterId == characterId, cancellationToken);
+    }
+
+    private static HashSet<string>? ReadSelectedRealms(string? json)
+    {
+        if (json == null) return null;
+        try
+        {
+            return JsonSerializer.Deserialize<string[]>(json)?.Select(NormalizeRealm).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string NormalizeRealm(string? realm) => realm?.Trim().ToLowerInvariant() ?? string.Empty;
+
+    private static string BuildCharacterLabel(ExternalIdentity identity) =>
+        $"{identity.DisplayName ?? "Unknown character"} ({identity.RealmSlug ?? "unknown realm"})";
+
     private static bool NamesMatch(string? left, string? right) =>
         NormalizeName(left) != null && string.Equals(NormalizeName(left), NormalizeName(right), StringComparison.Ordinal);
 
@@ -913,13 +1019,16 @@ public sealed class BattleNetService : IBattleNetService
         connection.LastSyncedAt,
         connection.LastErrorAt,
         connection.LastErrorCode,
+        ReadSelectedRealms(connection.SelectedRealmsJson)?.OrderBy(realm => realm, StringComparer.OrdinalIgnoreCase).ToArray()
+            ?? connection.ExternalIdentities.Select(identity => NormalizeRealm(identity.RealmSlug)).Where(realm => realm.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(realm => realm, StringComparer.OrdinalIgnoreCase).ToArray(),
+        connection.ExternalIdentities.Select(identity => NormalizeRealm(identity.RealmSlug)).Where(realm => realm.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(realm => realm, StringComparer.OrdinalIgnoreCase).ToArray(),
         connection.WowAccounts.OrderBy(account => account.ExternalId, StringComparer.Ordinal)
             .Select(account => new BattleNetWowAccountResponse(
                 account.Id,
                 account.ExternalId,
                 account.Region,
                 account.Status,
-                account.ExternalIdentities.OrderBy(identity => identity.DisplayName ?? identity.ExternalId, StringComparer.Ordinal)
+                account.ExternalIdentities.Where(identity => identity.Status is not ("filtered" or "merged")).OrderBy(identity => identity.DisplayName ?? identity.ExternalId, StringComparer.Ordinal)
                     .Select(identity => new BattleNetCharacterResponse(
                         identity.Id,
                         identity.CharacterId,

@@ -18,6 +18,7 @@ public sealed class BattleNetConnection
     public DateTime? LastSyncedAt { get; set; }
     public DateTime? LastErrorAt { get; set; }
     public string? LastErrorCode { get; set; }
+    public string? SelectedRealmsJson { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
