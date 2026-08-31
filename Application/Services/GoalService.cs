@@ -126,10 +126,10 @@ public sealed class GoalService : IGoalService
             .ToListAsync(cancellationToken);
         var now = UtcNow();
         var characterIds = activities.Where(activity => activity.CharacterId.HasValue).Select(activity => activity.CharacterId!.Value).Distinct().ToArray();
-        var characterNames = await _context.Characters.AsNoTracking()
+        var characterDetails = await _context.Characters.AsNoTracking()
             .Where(character => characterIds.Contains(character.Id))
-            .ToDictionaryAsync(character => character.Id, character => character.Name, cancellationToken);
-        var result = activities.Select(activity => ToTodayActivityResponse(activity, now, characterNames))
+            .ToDictionaryAsync(character => character.Id, character => new CharacterDetails(character.Name, character.Race), cancellationToken);
+        var result = activities.Select(activity => ToTodayActivityResponse(activity, now, characterDetails))
             .Where(activity => activity.Status == "available")
             .OrderBy(activity => activity.Priority).ThenBy(activity => activity.Name).ToArray();
         return new TodayResponse(result, now);
@@ -287,15 +287,16 @@ public sealed class GoalService : IGoalService
     {
         var last = LastTerminalCompletion(activity);
         var status = CalculateActivityStatus(activity, now);
-        return new ActivityResponse(activity.Id, activity.CharacterId, null, activity.GoalStep.Goal.Name, activity.Name, activity.Description, GetSourceLabel(activity), activity.Priority, status, activity.NextResetAt, activity.ResetFrequency, last?.CompletedAt, last?.Action);
+        return new ActivityResponse(activity.Id, activity.CharacterId, null, null, activity.GoalStep.Goal.Name, activity.Name, activity.Description, GetSourceLabel(activity), activity.Priority, status, activity.NextResetAt, activity.ResetFrequency, last?.CompletedAt, last?.Action);
     }
 
-    private ActivityResponse ToTodayActivityResponse(Activity activity, DateTime now, IReadOnlyDictionary<Guid, string> characterNames)
+    private ActivityResponse ToTodayActivityResponse(Activity activity, DateTime now, IReadOnlyDictionary<Guid, CharacterDetails> characterDetails)
     {
         var response = ToActivityResponse(activity, now);
         return response with
         {
-            CharacterName = activity.CharacterId.HasValue && characterNames.TryGetValue(activity.CharacterId.Value, out var name) ? name : null,
+            CharacterName = activity.CharacterId.HasValue && characterDetails.TryGetValue(activity.CharacterId.Value, out var character) ? character.Name : null,
+            CharacterRace = activity.CharacterId.HasValue && characterDetails.TryGetValue(activity.CharacterId.Value, out character) ? character.Race : null,
         };
     }
 
@@ -362,4 +363,6 @@ public sealed class GoalService : IGoalService
 
     private DateTime UtcNow() => _timeProvider.GetUtcNow().UtcDateTime;
     private static string? Trim(string? value, int max) => string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, max)];
+
+    private sealed record CharacterDetails(string Name, string? Race);
 }

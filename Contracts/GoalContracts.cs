@@ -73,6 +73,7 @@ public sealed record ActivityResponse(
     Guid Id,
     Guid? CharacterId,
     string? CharacterName,
+    string? CharacterRace,
     string? GoalName,
     string Name,
     string? Description,
