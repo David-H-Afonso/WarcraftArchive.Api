@@ -606,7 +606,7 @@ public sealed class BattleNetService : IBattleNetService
                     character.Level = identity.Level ?? character.Level;
                 }
 
-                if (character != null && character.ImageFetchedAt == null && !string.IsNullOrWhiteSpace(accessToken))
+                if (character != null && !HasStoredCharacterImage(character) && !string.IsNullOrWhiteSpace(accessToken))
                     await TryRefreshCharacterMediaAsync(character, characterElement, accessToken, cancellationToken);
             }
         }
@@ -670,6 +670,24 @@ public sealed class BattleNetService : IBattleNetService
         catch (JsonException exception)
         {
             _logger.LogDebug(exception, "Character media response was invalid for {CharacterId}", character.Id);
+        }
+    }
+
+    private bool HasStoredCharacterImage(Character character)
+    {
+        if (string.IsNullOrWhiteSpace(character.ImageStorageKey)
+            || string.IsNullOrWhiteSpace(character.ImageContentType)
+            || string.IsNullOrWhiteSpace(character.ImageHash)
+            || character.ImageFetchedAt == null
+            || _mediaStorage == null)
+            return false;
+        try
+        {
+            return File.Exists(_mediaStorage.ResolvePath(character.ImageStorageKey));
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 

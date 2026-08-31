@@ -126,6 +126,16 @@ public sealed class MediaService : IMediaService
             .Select(blob => blob.StorageKey)
             .ToListAsync(cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
+        var characterImageKeys = await _context.Characters.AsNoTracking()
+            .Where(character => character.ImageStorageKey != null)
+            .Select(character => character.ImageStorageKey!)
+            .ToListAsync(cancellationToken);
+        var catalogImageKeys = await _context.CatalogEntries.AsNoTracking()
+            .Where(entry => entry.LocalImageStorageKey != null)
+            .Select(entry => entry.LocalImageStorageKey!)
+            .ToListAsync(cancellationToken);
+        referencedKeys.UnionWith(characterImageKeys);
+        referencedKeys.UnionWith(catalogImageKeys);
         var removedFiles = await _storage.RemoveOrphansAsync(
             referencedKeys, TimeSpan.FromHours(1), cancellationToken);
         return removedDatabaseRows + removedFiles;
