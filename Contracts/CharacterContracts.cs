@@ -19,7 +19,7 @@ public record UpdateCharacterRequest(
 
 public record MergeCharactersRequest(Guid SourceCharacterId, Guid TargetCharacterId);
 
-public record CharacterMergeResponse(Guid KeptCharacterId, Guid RemovedCharacterId, int TrackingsMoved, int ActivitiesMoved, int ReferencesMoved);
+public record CharacterMergeResponse(Guid KeptCharacterId, Guid RemovedCharacterId, int TrackingsMoved, int ReferencesMoved);
 
 public record CharacterDto(
     Guid Id,

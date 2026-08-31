@@ -4,7 +4,6 @@ using WarcraftArchive.Api.Domain.Entities.Warcraft;
 using WarcraftArchive.Api.Domain.Entities.Integrations;
 using WarcraftArchive.Api.Domain.Entities.Sync;
 using WarcraftArchive.Api.Domain.Entities.Catalog;
-using WarcraftArchive.Api.Domain.Entities.Goals;
 using WarcraftArchive.Api.Domain.Entities.Mounts;
 using WarcraftArchive.Api.Domain.Entities.Reputation;
 using WarcraftArchive.Api.Domain.Entities.Addon;
@@ -46,12 +45,6 @@ public class AppDbContext : DbContext
     public DbSet<ExternalIdentity> ExternalIdentities { get; set; }
     public DbSet<CatalogEntry> CatalogEntries { get; set; }
     public DbSet<CatalogEntryRevision> CatalogEntryRevisions { get; set; }
-    public DbSet<Goal> Goals { get; set; }
-    public DbSet<GoalStep> GoalSteps { get; set; }
-    public DbSet<Requirement> Requirements { get; set; }
-    public DbSet<Activity> Activities { get; set; }
-    public DbSet<ActivityCompletion> ActivityCompletions { get; set; }
-    public DbSet<ResetRule> ResetRules { get; set; }
     public DbSet<Mount> Mounts { get; set; }
     public DbSet<MountSource> MountSources { get; set; }
     public DbSet<MountRequirement> MountRequirements { get; set; }

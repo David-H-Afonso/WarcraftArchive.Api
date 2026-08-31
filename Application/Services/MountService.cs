@@ -3,7 +3,6 @@ using Microsoft.Data.Sqlite;
 using WarcraftArchive.Api.Application.Interfaces;
 using WarcraftArchive.Api.Contracts;
 using WarcraftArchive.Api.Domain.Entities.Mounts;
-using WarcraftArchive.Api.Domain.Entities.Goals;
 using WarcraftArchive.Api.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -139,7 +138,6 @@ public sealed class MountService : IMountService
                 UpdatedAt = UtcNow(),
             });
         }
-        await EnsureFarmActivityAsync(ownerUserId, mount, isOwnedInCollection, cancellationToken);
         await SaveChangesWithRetryAsync(cancellationToken);
         return await GetAsync(ownerUserId, mount.Id, cancellationToken);
     }
@@ -175,7 +173,6 @@ public sealed class MountService : IMountService
                 UpdatedAt = UtcNow(),
             });
         }
-        await EnsureFarmActivityAsync(ownerUserId, mount, isOwnedInCollection, cancellationToken);
         await SaveChangesWithRetryAsync(cancellationToken);
         return await GetAsync(ownerUserId, mount.Id, cancellationToken);
     }
@@ -294,85 +291,6 @@ public sealed class MountService : IMountService
         return new MountResponse(mount.Id, mount.ExternalId, mount.Name, mount.Description, mount.IconUrl, mount.IsAvailable, followed, isOwned, isOwned, mount.Sources.Select(ToSourceResponse).ToArray(), lastAttempt?.AttemptedAt, cumulative);
     }
 
-    private async Task EnsureFarmActivityAsync(Guid ownerUserId, Mount mount, bool markComplete, CancellationToken cancellationToken)
-    {
-        // Older followed mounts may predate source materialization. Do not make a
-        // refresh fail just because the local row has no source yet.
-        var source = mount.Sources.FirstOrDefault();
-        if (source == null)
-        {
-            source = new MountSource
-            {
-                Mount = mount,
-                Type = "rare",
-                Name = $"Official details for {mount.Name}",
-                Description = mount.Description,
-                IsAvailable = mount.IsAvailable,
-                CreatedAt = UtcNow(),
-                UpdatedAt = UtcNow(),
-            };
-            mount.Sources.Add(source);
-        }
-        var existingActivity = await _context.Activities
-            .Include(activity => activity.Completions)
-            .Include(activity => activity.GoalStep)
-            .ThenInclude(step => step.Goal)
-            .FirstOrDefaultAsync(activity =>
-            activity.GoalStep.Goal.OwnerUserId == ownerUserId
-            && activity.SourceType == "mount"
-            && activity.SourceId == mount.Id.ToString(), cancellationToken);
-        if (existingActivity != null)
-        {
-            if (markComplete && !existingActivity.Completions.Any(completion => completion.UndoneAt == null && completion.Action == "got_it"))
-                existingActivity.Completions.Add(CreateOwnershipCompletion(ownerUserId));
-            return;
-        }
-        var now = UtcNow();
-        var goal = new Goal
-        {
-            OwnerUserId = ownerUserId,
-            Name = $"Farm {mount.Name}",
-            Description = mount.Description,
-            ScopeType = "character_group",
-            Priority = 2,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        var step = new GoalStep
-        {
-            Goal = goal,
-            Name = source.Name,
-            Description = source.Description,
-            SortOrder = 0,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        var activity = new Activity
-        {
-            GoalStep = step,
-            Name = $"Farm {mount.Name}",
-            Description = source.Name,
-            Priority = 2,
-            SourceType = "mount",
-            SourceId = mount.Id.ToString(),
-            ResetFrequency = source.ResetFrequency,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        if (markComplete) activity.Completions.Add(CreateOwnershipCompletion(ownerUserId));
-        step.Activities.Add(activity);
-        goal.Steps.Add(step);
-        _context.Goals.Add(goal);
-    }
-
-    private ActivityCompletion CreateOwnershipCompletion(Guid ownerUserId) => new()
-    {
-        OwnerUserId = ownerUserId,
-        Action = "got_it",
-        Note = "Confirmed by Battle.net mount collection.",
-        CompletedAt = UtcNow(),
-    };
-
     private async Task MarkOwnedFromCollectionAsync(Guid ownerUserId, Mount mount, CancellationToken cancellationToken)
     {
         if (!await _context.MountOwnerships.AnyAsync(ownership =>
@@ -389,21 +307,6 @@ public sealed class MountService : IMountService
                 ExpiresAt = UtcNow().AddDays(30),
                 CreatedAt = UtcNow(),
                 UpdatedAt = UtcNow(),
-            });
-        }
-        var activity = await _context.Activities.Include(candidate => candidate.Completions)
-            .Include(candidate => candidate.GoalStep)
-            .ThenInclude(step => step.Goal)
-            .FirstOrDefaultAsync(candidate => candidate.GoalStep.Goal.OwnerUserId == ownerUserId
-                && candidate.SourceType == "mount" && candidate.SourceId == mount.Id.ToString(), cancellationToken);
-        if (activity != null && !activity.Completions.Any(completion => completion.UndoneAt == null && completion.Action == "got_it"))
-        {
-            activity.Completions.Add(new ActivityCompletion
-            {
-                OwnerUserId = ownerUserId,
-                Action = "got_it",
-                Note = "Confirmed by Battle.net mount collection.",
-                CompletedAt = UtcNow(),
             });
         }
     }

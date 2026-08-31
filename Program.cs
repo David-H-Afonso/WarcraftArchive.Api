@@ -51,14 +51,6 @@ using (var scope = app.Services.CreateScope())
                 .LogWarning("CsvImport: no admin user found — skipping CSV import.");
     }
 
-    var goalService = scope.ServiceProvider.GetRequiredService<WarcraftArchive.Api.Application.Interfaces.IGoalService>();
-    var activeUserIds = await helper.Context.Users.AsNoTracking()
-        .Where(user => user.IsActive)
-        .Select(user => user.Id)
-        .ToListAsync();
-    foreach (var userId in activeUserIds)
-        await goalService.GetTodayAsync(userId);
-
 }
 
 app.UseSwagger();
@@ -121,7 +113,6 @@ app.MapSyncEndpoints();
 app.MapMediaEndpoints();
 app.MapOwnerDataEndpoints();
 app.MapCatalogEndpoints();
-app.MapGoalEndpoints();
 app.MapMountEndpoints();
 app.MapReputationEndpoints();
 app.MapAddonEndpoints();

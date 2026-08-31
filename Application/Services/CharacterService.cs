@@ -141,12 +141,6 @@ public class CharacterService : ICharacterService
         foreach (var tracking in sourceTrackings) tracking.CharacterId = target.Id;
         foreach (var hub in sourceHubs) hub.CharacterId = target.Id;
 
-        var sourceActivities = await _context.Activities.Where(activity => activity.CharacterId == source.Id).ToListAsync(cancellationToken);
-        foreach (var activity in sourceActivities) activity.CharacterId = target.Id;
-
-        var goals = await _context.Goals.Where(goal => goal.PreferredCharacterId == source.Id).ToListAsync(cancellationToken);
-        foreach (var goal in goals) goal.PreferredCharacterId = target.Id;
-
         var mountSources = await _context.MountSources.Where(sourceEntry => sourceEntry.CharacterId == source.Id).ToListAsync(cancellationToken);
         foreach (var mountSource in mountSources) mountSource.CharacterId = target.Id;
         var attempts = await _context.Attempts.Where(attempt => attempt.CharacterId == source.Id).ToListAsync(cancellationToken);
@@ -203,11 +197,11 @@ public class CharacterService : ICharacterService
             target.ImageSource = source.ImageSource;
         }
 
-        var referencesMoved = sourceTrackings.Count + sourceActivities.Count + goals.Count + sourceHubs.Count + mountSources.Count + attempts.Count + sourceMountOwnerships.Count + sourceAppearanceOwnerships.Count + sourceReputationTracks.Count;
+        var referencesMoved = sourceTrackings.Count + sourceHubs.Count + mountSources.Count + attempts.Count + sourceMountOwnerships.Count + sourceAppearanceOwnerships.Count + sourceReputationTracks.Count;
         _context.Characters.Remove(source);
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new CharacterMergeResponse(target.Id, source.Id, sourceTrackings.Count, sourceActivities.Count, referencesMoved);
+        return new CharacterMergeResponse(target.Id, source.Id, sourceTrackings.Count, referencesMoved);
     }
 
     private static CharacterDto ToDto(Character c)

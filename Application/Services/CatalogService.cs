@@ -75,6 +75,17 @@ public sealed class CatalogService : ICatalogService
         if (detail == null) return ToResponse(entry);
 
         var now = UtcNow();
+        await ApplyDetailAsync(entry, detail, now, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        return ToResponse(entry);
+    }
+
+    private async Task ApplyDetailAsync(
+        CatalogEntry entry,
+        GameDataDetail detail,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
         var hash = Hash(detail.RawJson);
         if (!string.Equals(entry.PayloadHash, hash, StringComparison.Ordinal))
         {
@@ -122,8 +133,6 @@ public sealed class CatalogService : ICatalogService
         entry.ValidatedAt = now;
         entry.ExpiresAt = now.AddDays(Math.Max(1, _settings.RetentionDays));
         entry.UpdatedAt = now;
-        await _context.SaveChangesAsync(cancellationToken);
-        return ToResponse(entry);
     }
 
     public async Task<CatalogImageDescriptor?> GetImageAsync(Guid id, CancellationToken cancellationToken = default)
@@ -223,6 +232,19 @@ public sealed class CatalogService : ICatalogService
             entry.ValidatedAt = now;
             entry.ExpiresAt = now.AddDays(Math.Max(1, _settings.RetentionDays));
             entry.UpdatedAt = now;
+
+            var needsDetail = entry.LocalImageStorageKey == null || string.IsNullOrWhiteSpace(entry.Description);
+            var detail = needsDetail
+                ? await _client.GetDetailAsync(type, entry.ExternalId, locale, cancellationToken)
+                : null;
+            if (detail != null)
+            {
+                await ApplyDetailAsync(entry, detail, now, cancellationToken);
+                // Keep the index payload as the sync watermark. Detail data and
+                // media can be refreshed without making an unchanged index look updated.
+                entry.PayloadJson = item.RawJson;
+                entry.PayloadHash = hash;
+            }
         }
 
         var unavailable = 0;

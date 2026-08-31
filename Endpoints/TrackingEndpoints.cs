@@ -33,7 +33,29 @@ public static class TrackingEndpoints
             if (userId == null) return Results.Unauthorized();
             var tracking = await service.GetByIdAsync(id, userId.Value);
             return tracking == null ? Results.NotFound() : Results.Ok(tracking);
-        }).WithName("GetTrackingById").WithSummary("Get a tracking entry by ID");
+         }).WithName("GetTrackingById").WithSummary("Get a tracking entry by ID");
+
+        group.MapGet("/today", async (ITrackingService service, HttpContext ctx, CancellationToken cancellationToken) =>
+        {
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            return Results.Ok(await service.GetTodayAsync(userId.Value, cancellationToken));
+        }).WithName("GetTodayTrackings").WithSummary("List open tracking entries for today");
+
+        group.MapPost("/{id:guid}/actions", async (
+            Guid id,
+            TrackingActionRequest request,
+            ITrackingService service,
+            HttpContext ctx,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = ctx.GetUserId();
+            if (userId == null) return Results.Unauthorized();
+            var (response, error) = await service.ApplyActionAsync(id, userId.Value, request, cancellationToken);
+            if (response == null && error == null) return Results.NotFound();
+            if (error != null) return Results.BadRequest(new { message = error });
+            return Results.Ok(response);
+        }).WithName("ApplyTrackingAction").WithSummary("Apply a Today action to a tracking entry");
 
         group.MapPost("/", async (CreateTrackingRequest request, ITrackingService service, HttpContext ctx) =>
         {

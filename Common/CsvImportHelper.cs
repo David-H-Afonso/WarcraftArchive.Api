@@ -116,7 +116,7 @@ public static class CsvImportHelper
             if (alreadyExists) continue;
 
             var diffStr = GetColumn(row, "Difficulties", "Dificultades", "Difficulty", "Dificultad", "AllowedDifficulties");
-            var motiveStr = GetColumn(row, "Motives", "Motivos", "Motive", "Motivo", "Goals", "Objetivo");
+            var motiveStr = GetColumn(row, "Motives", "Motivos", "Motive", "Motivo");
             var comment = NullIfEmpty(GetColumn(row, "Comment", "Comentario", "Notes", "Notas"));
 
             // Resolve UserMotives

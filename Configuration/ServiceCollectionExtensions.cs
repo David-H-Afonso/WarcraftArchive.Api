@@ -78,7 +78,6 @@ public static class ServiceCollectionExtensions
         ApplyEnvOverrideInt(config, "GameData:PageSize", "GAME_DATA_PAGE_SIZE");
         ApplyEnvOverrideInt(config, "GameData:RetentionDays", "GAME_DATA_RETENTION_DAYS");
         ApplyEnvOverrideInt(config, "GameData:MaxResponseBytes", "GAME_DATA_MAX_RESPONSE_BYTES");
-        ApplyEnvOverride(config, "Goals:DefaultTimeZoneId", "GOALS_DEFAULT_TIME_ZONE_ID");
         ApplyEnvOverride(config, "Operations:BackupDirectory", "OPERATIONS_BACKUP_DIRECTORY");
         ApplyEnvOverrideInt(config, "Operations:BackupRetentionCount", "OPERATIONS_BACKUP_RETENTION_COUNT");
         ApplyEnvOverrideInt(config, "Operations:BackupIntervalHours", "OPERATIONS_BACKUP_INTERVAL_HOURS");
@@ -121,7 +120,6 @@ public static class ServiceCollectionExtensions
         services.Configure<HouseholdIntegrationSettings>(configuration.GetSection(HouseholdIntegrationSettings.SectionName));
         services.Configure<BattleNetSettings>(configuration.GetSection(BattleNetSettings.SectionName));
         services.Configure<GameDataSettings>(configuration.GetSection(GameDataSettings.SectionName));
-        services.Configure<GoalSettings>(configuration.GetSection(GoalSettings.SectionName));
         services.Configure<AddonSettings>(configuration.GetSection(AddonSettings.SectionName));
         services.Configure<OperationsSettings>(configuration.GetSection(OperationsSettings.SectionName));
         services.Configure<SyncSettings>(configuration.GetSection(SyncSettings.SectionName));
@@ -291,7 +289,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IHouseholdIntegrationService, HouseholdIntegrationService>();
         services.AddScoped<IBattleNetService, BattleNetService>();
         services.AddScoped<ICatalogService, CatalogService>();
-        services.AddScoped<IGoalService, GoalService>();
         services.AddScoped<IMountService, MountService>();
         services.AddScoped<IReputationService, ReputationService>();
         services.AddScoped<IHubService, HubService>();

@@ -27,6 +27,7 @@ public record TrackingDto(
     Guid ContentId,
     string ContentName,
     string Expansion,
+    string? ContentComment,
     DifficultyFlags Difficulty,
     Frequency Frequency,
     TrackingStatus Status,
@@ -34,6 +35,16 @@ public record TrackingDto(
     DateTime? LastCompletedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt);
+
+public sealed record TrackingActionRequest(string Action, string? Note = null);
+
+public sealed record TrackingActionResponse(
+    Guid TrackingId,
+    string Action,
+    TrackingStatus Status,
+    DateTime RecordedAt);
+
+public sealed record TodayResponse(IReadOnlyList<TrackingDto> Trackings, DateTime GeneratedAt);
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 public record WeeklyDashboardDto(

@@ -10,6 +10,12 @@ public interface ITrackingService
         string? expansion, Guid? motiveId, Guid? contentId);
 
     Task<TrackingDto?> GetByIdAsync(Guid id, Guid ownerUserId);
+    Task<TodayResponse> GetTodayAsync(Guid ownerUserId, CancellationToken cancellationToken = default);
+    Task<(TrackingActionResponse? Response, string? Error)> ApplyActionAsync(
+        Guid id,
+        Guid ownerUserId,
+        TrackingActionRequest request,
+        CancellationToken cancellationToken = default);
     Task<(TrackingDto? Dto, string? Error)> CreateAsync(Guid ownerUserId, CreateTrackingRequest request);
     Task<(TrackingDto? Dto, string? Error)> UpdateAsync(Guid id, Guid ownerUserId, UpdateTrackingRequest request);
     Task<bool> DeleteAsync(Guid id, Guid ownerUserId);

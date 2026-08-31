@@ -9,6 +9,7 @@ namespace WarcraftArchive.Api.Application.Services;
 
 public class TrackingService : ITrackingService
 {
+    private static readonly HashSet<string> ValidActions = ["done", "attempt", "got_it", "skip"];
     private readonly AppDbContext _context;
     private readonly TimeProvider _timeProvider;
     public TrackingService(AppDbContext context, TimeProvider? timeProvider = null)
@@ -58,6 +59,57 @@ public class TrackingService : ITrackingService
                 && t.Character.OwnerUserId == ownerUserId
                 && t.Content.OwnerUserId == ownerUserId);
         return t == null ? null : ToDto(t);
+    }
+
+    public async Task<TodayResponse> GetTodayAsync(Guid ownerUserId, CancellationToken cancellationToken = default)
+    {
+        await ReconcileDueStatesAsync(ownerUserId);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var trackings = await _context.Trackings
+            .Include(tracking => tracking.Character)
+            .Include(tracking => tracking.Content).ThenInclude(content => content.Motives)
+            .Where(tracking => tracking.Character.OwnerUserId == ownerUserId
+                && tracking.Content.OwnerUserId == ownerUserId
+                && (tracking.Status == TrackingStatus.NotStarted
+                    || tracking.Status == TrackingStatus.Pending
+                    || tracking.Status == TrackingStatus.InProgress))
+            .OrderBy(tracking => tracking.Status)
+            .ThenBy(tracking => tracking.Content.Name)
+            .ThenBy(tracking => tracking.Character.Name)
+            .ToListAsync(cancellationToken);
+        return new TodayResponse(trackings.Select(ToDto).ToArray(), now);
+    }
+
+    public async Task<(TrackingActionResponse? Response, string? Error)> ApplyActionAsync(
+        Guid id,
+        Guid ownerUserId,
+        TrackingActionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var action = request.Action.Trim().ToLowerInvariant();
+        if (!ValidActions.Contains(action)) return (null, "Unknown tracking action.");
+
+        var tracking = await _context.Trackings
+            .Include(candidate => candidate.Character)
+            .Include(candidate => candidate.Content)
+            .FirstOrDefaultAsync(candidate => candidate.Id == id
+                && candidate.Character.OwnerUserId == ownerUserId
+                && candidate.Content.OwnerUserId == ownerUserId, cancellationToken);
+        if (tracking == null) return (null, null);
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (action is "done" or "got_it" or "skip")
+        {
+            tracking.Status = TrackingStatus.Finished;
+            tracking.LastCompletedAt = now;
+        }
+        else if (tracking.Status == TrackingStatus.NotStarted)
+        {
+            tracking.Status = TrackingStatus.InProgress;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return (new TrackingActionResponse(id, action, tracking.Status, now), null);
     }
 
     public async Task<(TrackingDto? Dto, string? Error)> CreateAsync(Guid ownerUserId, CreateTrackingRequest request)
@@ -171,6 +223,7 @@ public class TrackingService : ITrackingService
         t.Id,
         t.CharacterId, t.Character.Name, t.Character.Class, t.Character.Race,
         t.ContentId, t.Content.Name, t.Content.Expansion,
+        t.Content.Comment,
         t.Difficulty, t.Frequency, t.Status,
         t.Comment, t.LastCompletedAt,
         t.CreatedAt, t.UpdatedAt);

@@ -124,14 +124,6 @@ public sealed class UserDataExportService : IUserDataExportService
                 schedule.LeadMinutes,
                 schedule.NextRunAt,
             }).ToListAsync(cancellationToken);
-        var goals = await _context.Goals.AsNoTracking()
-            .Where(goal => goal.OwnerUserId == ownerUserId)
-            .Include(goal => goal.Steps)
-                .ThenInclude(step => step.Requirements)
-            .Include(goal => goal.Steps)
-                .ThenInclude(step => step.Activities)
-                    .ThenInclude(activity => activity.Completions)
-            .ToListAsync(cancellationToken);
         var mountOwnerships = await _context.MountOwnerships.AsNoTracking()
             .Where(ownership => ownership.OwnerUserId == ownerUserId)
             .Select(ownership => new
@@ -256,7 +248,7 @@ public sealed class UserDataExportService : IUserDataExportService
                     includes = new[]
                     {
                         "account", "character-groups", "characters", "motives", "contents", "trackings",
-                        "schedules", "goals", "mount-ownerships", "mount-attempts", "reputation-tracks",
+                        "schedules", "mount-ownerships", "mount-attempts", "reputation-tracks",
                         "reputation-progress", "addon-imports", "appearance-ownerships", "character-hubs",
                     },
                     excludes = new[] { "passwords", "tokens", "external-snapshots", "media-blobs" },
@@ -268,55 +260,6 @@ public sealed class UserDataExportService : IUserDataExportService
                 await WriteEntryAsync(archive, "contents.json", contents, cancellationToken);
                 await WriteEntryAsync(archive, "trackings.json", trackings, cancellationToken);
                 await WriteEntryAsync(archive, "schedules.json", schedules, cancellationToken);
-                await WriteEntryAsync(archive, "goals.json", goals.Select(goal => new
-                {
-                    goal.Id,
-                    goal.Name,
-                    goal.Description,
-                    goal.ScopeType,
-                    goal.PreferredCharacterId,
-                    goal.CharacterGroupId,
-                    goal.Priority,
-                    goal.IsArchived,
-                    Steps = goal.Steps.OrderBy(step => step.SortOrder).Select(step => new
-                    {
-                        step.Id,
-                        step.Name,
-                        step.Description,
-                        step.SortOrder,
-                        step.CompletionMode,
-                        step.ResetRuleId,
-                        Requirements = step.Requirements.Select(requirement => new
-                        {
-                            requirement.Id,
-                            requirement.GroupKey,
-                            requirement.Kind,
-                            requirement.ReferenceType,
-                            requirement.ReferenceId,
-                            requirement.ReferenceValue,
-                            requirement.IsSatisfied,
-                        }),
-                        Activities = step.Activities.Select(activity => new
-                        {
-                            activity.Id,
-                            activity.CharacterId,
-                            activity.Name,
-                            activity.Description,
-                            activity.Priority,
-                            activity.Status,
-                            activity.ResetFrequency,
-                            activity.NextResetAt,
-                            Completions = activity.Completions.Where(completion => completion.OwnerUserId == ownerUserId).Select(completion => new
-                            {
-                                completion.Id,
-                                completion.Action,
-                                completion.Note,
-                                completion.CompletedAt,
-                                completion.UndoneAt,
-                            }),
-                        }),
-                    }),
-                }), cancellationToken);
                 await WriteEntryAsync(archive, "mount-ownerships.json", mountOwnerships, cancellationToken);
                 await WriteEntryAsync(archive, "mount-attempts.json", mountAttempts, cancellationToken);
                 await WriteEntryAsync(archive, "reputation-tracks.json", reputationTracks, cancellationToken);

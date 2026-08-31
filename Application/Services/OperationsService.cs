@@ -41,8 +41,8 @@ public sealed class OperationsService : IOperationsService
     public async Task<OperationsMetricsResponse> GetMetricsAsync(CancellationToken cancellationToken = default) => new(
         await _context.Users.CountAsync(cancellationToken),
         await _context.Characters.CountAsync(cancellationToken),
-        await _context.Goals.CountAsync(cancellationToken),
-        await _context.Goals.CountAsync(goal => !goal.IsArchived, cancellationToken),
+        await _context.Trackings.CountAsync(cancellationToken),
+        await _context.Trackings.CountAsync(tracking => tracking.Status != Domain.Enums.TrackingStatus.Finished, cancellationToken),
         await _context.CatalogEntries.CountAsync(cancellationToken),
         await _context.CatalogEntries.CountAsync(entry => entry.IsAvailable, cancellationToken),
         await _context.Mounts.CountAsync(cancellationToken),

@@ -861,8 +861,6 @@ public sealed class BattleNetService : IBattleNetService
     private async Task<bool> HasCharacterReferencesAsync(Guid characterId, CancellationToken cancellationToken)
     {
         return await _context.Trackings.AnyAsync(tracking => tracking.CharacterId == characterId, cancellationToken)
-            || await _context.Goals.AnyAsync(goal => goal.PreferredCharacterId == characterId, cancellationToken)
-            || await _context.Activities.AnyAsync(activity => activity.CharacterId == characterId, cancellationToken)
             || await _context.CharacterHubs.AnyAsync(hub => hub.CharacterId == characterId, cancellationToken)
             || await _context.MountSources.AnyAsync(source => source.CharacterId == characterId, cancellationToken)
             || await _context.Attempts.AnyAsync(attempt => attempt.CharacterId == characterId, cancellationToken)
