@@ -72,7 +72,8 @@ public class TrackingService : ITrackingService
                 && tracking.Content.OwnerUserId == ownerUserId
                 && (tracking.Status == TrackingStatus.NotStarted
                     || tracking.Status == TrackingStatus.Pending
-                    || tracking.Status == TrackingStatus.InProgress))
+                    || tracking.Status == TrackingStatus.InProgress
+                    || tracking.Status == TrackingStatus.LastWeek))
             .OrderBy(tracking => tracking.Status)
             .ThenBy(tracking => tracking.Content.Name)
             .ThenBy(tracking => tracking.Character.Name)
