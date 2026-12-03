@@ -1,6 +1,6 @@
 # WarcraftArchive API
 
-[English](README.md) · [Español](README.es.md) · [Actions](https://github.com/David-H-Afonso/WarcraftArchive.Api/actions) · [Versiones](https://github.com/David-H-Afonso/WarcraftArchive.Api/releases)
+[English](README.md) · [Español](README.es.md) · [Cliente web](https://github.com/David-H-Afonso/WarcraftArchive.Front) · [Actions](https://github.com/David-H-Afonso/WarcraftArchive.Api/actions) · [Versiones](https://github.com/David-H-Afonso/WarcraftArchive.Api/releases)
 
 WarcraftArchive organiza personajes, bandas guerreras y actividades de World of
 Warcraft. Su API guarda el progreso y los reinicios semanales por usuario, con
@@ -12,6 +12,8 @@ Battle.net y Household. Usa ASP.NET Core, EF Core y SQLite.
 Instala el [SDK de .NET 9](https://dotnet.microsoft.com/download/dotnet/9.0).
 
 ```sh
+git clone https://github.com/David-H-Afonso/WarcraftArchive.Api.git
+cd WarcraftArchive.Api
 cp .env.example .env
 dotnet restore WarcraftArchive.Api.sln
 ```

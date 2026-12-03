@@ -1,6 +1,6 @@
 # WarcraftArchive API
 
-[English](README.md) · [Español](README.es.md) · [Actions](https://github.com/David-H-Afonso/WarcraftArchive.Api/actions) · [Releases](https://github.com/David-H-Afonso/WarcraftArchive.Api/releases)
+[English](README.md) · [Español](README.es.md) · [Web client](https://github.com/David-H-Afonso/WarcraftArchive.Front) · [Actions](https://github.com/David-H-Afonso/WarcraftArchive.Api/actions) · [Releases](https://github.com/David-H-Afonso/WarcraftArchive.Api/releases)
 
 RESTful API for WarcraftArchive — a personal World of Warcraft progress tracker for characters, warbands, content, and weekly routines.
 
@@ -32,6 +32,8 @@ RESTful API for WarcraftArchive — a personal World of Warcraft progress tracke
 ## Installation
 
 ```bash
+git clone https://github.com/David-H-Afonso/WarcraftArchive.Api.git
+cd WarcraftArchive.Api
 cp .env.example .env
 dotnet restore WarcraftArchive.Api.sln
 ```
