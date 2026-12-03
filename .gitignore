@@ -2,12 +2,34 @@
 bin/
 obj/
 publish/
+artifacts/
+coverage/
+TestResults/
+.tmp/
 
 # Sensitive / runtime files
 .env
+.env.*
+!.env.example
+appsettings.Local.json
+*.key
+*.pem
+*.pfx
+*.p12
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.sqlite3-journal
+*.bak
+*.backup
 
 # Runtime data directory (NOT the Data/ source folder)
 /data/
@@ -16,6 +38,7 @@ publish/
 .vs/
 .vscode/
 *.user
+*.lscache
 
 # Logs
 *.log

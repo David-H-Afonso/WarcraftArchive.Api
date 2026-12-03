@@ -11,3 +11,10 @@ publish
 *.db-wal
 data/csv
 .env
+**/.env.*
+**/appsettings.Local.json
+**/*.db-*
+**/*.sqlite*
+**/*.lscache
+**/.tmp
+tests

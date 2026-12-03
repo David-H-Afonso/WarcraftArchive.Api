@@ -23,6 +23,7 @@ public sealed record HouseholdTokenRequest
     public string? Code { get; init; }
     public string? CodeVerifier { get; init; }
     public string? RefreshToken { get; init; }
+    public bool PersistentRefreshGrant { get; init; }
 }
 
 public sealed record HouseholdAccountResponse(Guid Id, string DisplayName);
@@ -35,7 +36,8 @@ public sealed record HouseholdTokenResponse(
     int RefreshExpiresIn,
     string Scope,
     Guid ConnectionId,
-    HouseholdAccountResponse Account);
+    HouseholdAccountResponse Account,
+    bool PersistentRefreshGrant = false);
 
 public sealed record HouseholdRevokeRequest
 {

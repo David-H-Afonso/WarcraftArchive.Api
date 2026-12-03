@@ -5,7 +5,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WarcraftArchive.Api", "WarcraftArchive.Api.csproj", "{C1D2E3F4-A5B6-7890-CDEF-012345678901}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WarcraftArchive.Api.Tests", "..\WarcraftArchive.Api.Tests\WarcraftArchive.Api.Tests.csproj", "{F88104E4-60CF-4DC2-86FB-7CFAF55935EA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WarcraftArchive.Api.Tests", "tests\WarcraftArchive.Api.Tests\WarcraftArchive.Api.Tests.csproj", "{F88104E4-60CF-4DC2-86FB-7CFAF55935EA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

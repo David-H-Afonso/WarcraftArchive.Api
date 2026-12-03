@@ -1,5 +1,7 @@
 # WarcraftArchive API
 
+[English](README.md) · [Español](README.es.md) · [Actions](https://github.com/David-H-Afonso/WarcraftArchive.Api/actions) · [Releases](https://github.com/David-H-Afonso/WarcraftArchive.Api/releases)
+
 RESTful API for WarcraftArchive — a personal World of Warcraft progress tracker for characters, warbands, content, and weekly routines.
 
 ## Features
@@ -12,7 +14,7 @@ RESTful API for WarcraftArchive — a personal World of Warcraft progress tracke
 - **Data Export/Import** — CSV export & import for characters and trackings
 - **Admin Panel** — User management for self-hosted multi-user instances
 - **JWT Authentication** — Access + refresh token flow with BCrypt password hashing
-- **Household Connections** — User-consented PKCE S256 connection flow with isolated rotating tokens
+- **Household Connections** — User-consented PKCE S256 sessions with revocable refresh grants
 - **Battle.net Contract Probe** — Development-only OAuth validation without persistence or personal payload exposure
 - **Seed Support** — Optional admin user and demo data seeding on first run
 
@@ -30,29 +32,47 @@ RESTful API for WarcraftArchive — a personal World of Warcraft progress tracke
 ## Installation
 
 ```bash
-cd WarcraftArchive.Api
 cp .env.example .env
-# Edit .env — set JWT_SECRET_KEY at minimum
-dotnet restore
-dotnet ef database update
+dotnet restore WarcraftArchive.Api.sln
 ```
 
 ## Development
 
+On PowerShell, use `Copy-Item .env.example .env`. Set `JWT_SECRET_KEY` to a unique
+random signing key, and use a local writable `DATABASE_PATH` rather than the
+container's `/data` path. Set `MEDIA_STORAGE_ROOT` to a writable local folder
+if you use media or owner exports. Startup applies SQLite migrations.
+
 ```bash
-dotnet run
-# API available at http://localhost:5020
-# Swagger UI at http://localhost:5020/swagger
+dotnet run --project WarcraftArchive.Api.csproj --launch-profile http
 ```
+
+The HTTP profile listens on **http://localhost:5020**. Open `/health` or `/swagger`.
 
 ## Production (Docker)
 
+Use `ghcr.io/david-h-afonso/warcraftarchive-api:<version>` in your existing Compose
+project and keep its `/data` volume for SQLite, keys, media and exports. The
+container listens on port **8080**. Back up the data before upgrading.
+
+## Build, test and publish
+
 ```bash
-docker build -t warcraftarchive-api .
-docker run -p 8080:8080 -v warcraftarchive-data:/data warcraftarchive-api
+dotnet build WarcraftArchive.Api.sln --configuration Release
+dotnet test WarcraftArchive.Api.sln --configuration Release --no-build
+node scripts/versioning/cli.mjs install
 ```
 
-See the root `docker-compose.casaos.yml` for CasaOS deployment.
+The tests are in `tests/WarcraftArchive.Api.Tests`. Node.js 22+ is only required
+for the [commit versioning tools](scripts/versioning/README.md). Actions validate
+the range and publish the tested `master` HEAD and a matching GitHub release.
+Pushes to `ci/*` build the amd64/arm64 image without publishing it. See the
+[backend architecture](docs/backend/02-backend-architecture-standard.md) for the
+service and persistence layout.
+
+If the API fails to start, check `JWT_SECRET_KEY`, the database path and write
+access. For blocked browser calls, check `CORS_ALLOWED_ORIGINS`. Report
+reproducible problems in [GitHub Issues](https://github.com/David-H-Afonso/WarcraftArchive.Api/issues).
 
 ## API Endpoints
 
@@ -140,7 +160,7 @@ the only owner used by the query.
 | Method | Route | Authentication | Description |
 | --- | --- | --- | --- |
 | POST | `/api/integrations/household/v1/authorize` | Normal WarcraftArchive JWT | Approve or deny consent and return an allowlisted redirect |
-| POST | `/api/integrations/household/v1/token` | PKCE code or rotating refresh token | Issue integration-only access/refresh tokens |
+| POST | `/api/integrations/household/v1/token` | PKCE code or valid refresh token | Issue integration-only access/refresh credentials |
 | POST | `/api/integrations/household/v1/revoke` | Token in body | Idempotently revoke only the identified connection |
 | GET | `/api/integrations/household/v1/me` | Integration access token | Return active connection identity and scopes |
 | PATCH | `/api/integrations/household/v1/trackings/{id}/status` | Integration access token with `tracking.status.write` | Update only the status of an owned tracking |
@@ -167,10 +187,13 @@ Allowed status transitions are:
 `LastDay` is valid only for `Daily` trackings and `LastWeek` only for `Weekly` trackings.
 
 Authorization codes expire after five minutes, are stored only as SHA-256 hashes, require PKCE
-S256, and are single-use. Access tokens expire after 15 minutes. Refresh tokens expire after 30
-days, rotate on every use, and reuse revokes only that connection's token family. All integration
-credentials are persisted only as hashes. Redirect URIs use exact ordinal matching: no wildcard
-scheme, host, port, path, or prefix matching.
+S256, and are single-use. Access tokens expire after 15 minutes. Refresh tokens normally
+expire after 30 days and rotate, with family revocation on reuse of a replaced token. If
+Household requests `persistentRefreshGrant: true` during code exchange or a valid renewal,
+a true response flag means the same refresh credential remains usable until revocation.
+`refreshExpiresIn` keeps the legacy lifetime for compatibility. Expired and revoked grants
+require new consent. All integration credentials are stored as hashes. Redirect URIs use
+exact matching without wildcards. Grant renewal does not affect the user's sign-in.
 
 ### Battle.net development probe
 
