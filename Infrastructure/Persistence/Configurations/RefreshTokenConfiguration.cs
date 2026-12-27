@@ -11,6 +11,7 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         e.HasKey(rt => rt.Id);
         e.HasIndex(rt => rt.TokenHash).IsUnique();
         e.HasIndex(rt => rt.UserId);
+        e.HasIndex(rt => rt.SessionId);
         e.Property(rt => rt.TokenHash).IsRequired();
         e.HasOne(rt => rt.User).WithMany(u => u.RefreshTokens).HasForeignKey(rt => rt.UserId).OnDelete(DeleteBehavior.Cascade);
     }

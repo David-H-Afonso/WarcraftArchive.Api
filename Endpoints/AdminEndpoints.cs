@@ -19,13 +19,13 @@ public static class AdminEndpoints
         group.MapPost("/users", async (CreateUserRequest request, IAuthService authService, HttpContext ctx) =>
         {
             if (!ctx.IsAdmin()) return Results.Forbid();
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-                return Results.BadRequest(new { message = "Email and password are required." });
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrEmpty(request.Password))
+                return Results.BadRequest(new { message = "Username, email and password are required." });
 
             var user = await authService.CreateUserAsync(
                 request.Email, request.UserName, request.Password, request.IsAdmin);
             if (user == null)
-                return Results.Conflict(new { message = "A user with that email already exists." });
+                return Results.Conflict(new { message = "A user with that username or email already exists." });
 
             return Results.Created($"/admin/users/{user.Id}",
                 new UserDto(user.Id, user.Email, user.UserName, user.IsAdmin, user.IsActive,
@@ -35,7 +35,10 @@ public static class AdminEndpoints
         group.MapPut("/users/{id:guid}", async (Guid id, UpdateUserRequest request, IAuthService authService, HttpContext ctx) =>
         {
             if (!ctx.IsAdmin()) return Results.Forbid();
-            var updated = await authService.UpdateUserAsync(id, request);
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.UserName))
+                return Results.BadRequest(new { message = "Username and email are required." });
+            var (updated, error) = await authService.UpdateUserAsync(id, request, ctx.GetSessionId());
+            if (error != null) return Results.Conflict(new { message = error });
             if (updated == null) return Results.NotFound();
             return Results.Ok(updated);
         }).WithName("UpdateUser").WithSummary("Admin: update an existing user");

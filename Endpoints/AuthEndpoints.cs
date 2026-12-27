@@ -2,6 +2,7 @@ using System.Security.Claims;
 using WarcraftArchive.Api.Contracts;
 using WarcraftArchive.Api.Common;
 using WarcraftArchive.Api.Application.Interfaces;
+using WarcraftArchive.Api.Application.Services;
 
 namespace WarcraftArchive.Api.Endpoints;
 
@@ -11,13 +12,16 @@ public static class AuthEndpoints
     {
         var anon = app.MapGroup("/auth").WithTags("Auth").AllowAnonymous();
 
-        anon.MapPost("/login", async (LoginRequest request, IAuthService authService, HttpContext ctx) =>
+        anon.MapPost("/login", async (LoginRequest request, IAuthService authService, LoginThrottle throttle, HttpContext ctx) =>
         {
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password)) return Results.Unauthorized();
+            if (!throttle.TryEnter(request.Email))
+                return Results.Json(new { message = "Too many attempts. Try again in a few minutes." }, statusCode: StatusCodes.Status429TooManyRequests);
             var userAgent = ctx.Request.Headers.UserAgent.ToString();
             var deviceName = ctx.Request.Headers["X-Device-Name"].ToString();
             var result = await authService.LoginAsync(request.Email, request.Password, userAgent, deviceName);
             return result == null ? Results.Unauthorized() : Results.Ok(result);
-        }).WithName("Login").WithSummary("Authenticate and get access + refresh tokens");
+        }).RequireRateLimiting("login").WithName("Login").WithSummary("Authenticate with username or email and get access + refresh tokens");
 
         anon.MapPost("/refresh", async (RefreshRequest request, IAuthService authService, HttpContext ctx) =>
         {
@@ -42,6 +46,23 @@ public static class AuthEndpoints
             var userName = ctx.User.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty;
             return Results.Ok(new MeResponse(userId.Value, email, userName, ctx.IsAdmin()));
         }).WithName("Me").WithSummary("Get current authenticated user info (reads from token — no DB roundtrip)");
+
+        authed.MapGet("/sessions", async (HttpContext ctx, IAuthService authService) =>
+            ctx.GetUserId() is { } userId
+                ? Results.Ok(await authService.GetSessionsAsync(userId, ctx.GetSessionId()))
+                : Results.Unauthorized()).WithName("GetSessions").WithSummary("List the open sessions of the current user");
+
+        authed.MapDelete("/sessions/{id:guid}", async (Guid id, HttpContext ctx, IAuthService authService) =>
+            ctx.GetUserId() is not { } userId ? Results.Unauthorized()
+                : await authService.RevokeSessionAsync(userId, id) ? Results.NoContent() : Results.NotFound())
+            .WithName("CloseSession").WithSummary("Close one session of the current user");
+
+        authed.MapDelete("/sessions", async (HttpContext ctx, IAuthService authService) =>
+        {
+            if (ctx.GetUserId() is not { } userId) return Results.Unauthorized();
+            await authService.RevokeOtherSessionsAsync(userId, ctx.GetSessionId());
+            return Results.NoContent();
+        }).WithName("CloseOtherSessions").WithSummary("Close every session of the current user except this one");
 
         authed.MapPost("/logout-all", async (HttpContext ctx, IAuthService authService) =>
         {

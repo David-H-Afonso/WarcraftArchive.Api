@@ -7,6 +7,7 @@ using System.Threading.RateLimiting;
 using WarcraftArchive.Api.Infrastructure.Persistence;
 using WarcraftArchive.Api.Application.Interfaces;
 using WarcraftArchive.Api.Application.Services;
+using WarcraftArchive.Api.Common;
 using WarcraftArchive.Api.Infrastructure.ExternalServices;
 
 namespace WarcraftArchive.Api.Configuration;
@@ -190,6 +191,16 @@ public static class ServiceCollectionExtensions
                             ctx.NoResult();
                         return Task.CompletedTask;
                     },
+                    OnTokenValidated = async ctx =>
+                    {
+                        // A token issued before sessions carried an identifier is refused too: the web
+                        // exchanges its refresh token for one that has it, without asking to sign in again.
+                        var auth = ctx.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+                        if (!Guid.TryParse(ctx.Principal?.FindFirst(AuthService.SessionClaim)?.Value, out var sessionId)
+                            || !Guid.TryParse(ctx.Principal!.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId)
+                            || !await auth.IsSessionActiveAsync(userId, sessionId))
+                            ctx.Fail("The session was closed.");
+                    },
                     OnAuthenticationFailed = ctx =>
                     {
                         var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
@@ -276,6 +287,7 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddWarcraftArchiveServices(this IServiceCollection services)
     {
+        services.AddSingleton<LoginThrottle>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICharacterService, CharacterService>();
         services.AddScoped<IContentService, ContentService>();
@@ -315,6 +327,9 @@ public static class ServiceCollectionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+                ClientAddress.Of(context) ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.AddPolicy("household-authorize", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
                     ?? context.Connection.RemoteIpAddress?.ToString()

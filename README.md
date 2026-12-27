@@ -342,7 +342,7 @@ WarcraftArchive.Api/
 | `JWT_ISSUER`               | JWT issuer claim                  | `WarcraftArchive.Api`      |
 | `JWT_AUDIENCE`             | JWT audience claim                | `WarcraftArchive.Client`   |
 | `JWT_ACCESS_TOKEN_MINUTES` | Access token lifetime (minutes)   | `15`                       |
-| `JWT_REFRESH_TOKEN_DAYS`   | Refresh token lifetime (days)     | `30`                       |
+| `JWT_REFRESH_TOKEN_DAYS`   | How long a sign-in lasts unused   | `365`                      |
 | `HOUSEHOLD_CLIENT_ID` | Registered integration client id | `household` |
 | `HOUSEHOLD_REDIRECT_URIS` | Comma-separated exact callback allowlist | _(empty; integration disabled)_ |
 | `HOUSEHOLD_ACCESS_TOKEN_MINUTES` | Integration access-token lifetime | `15` |
